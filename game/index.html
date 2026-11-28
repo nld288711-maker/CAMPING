@@ -3440,7 +3440,7 @@ function mkAqua(){
   const g=new THREE.Group(),u=g.userData,T=PT(),P=aqPts(),GY=AQ.GY,WY=AQ.WY,top=new THREE.Group(),A={poly:P,lg:[],tb:[],st:[],sl:[]},C=AQ.C,Am=aqMats();top.position.y=GY;u.aq=A;
   const hole=()=>new THREE.Path(P.map(p=>new THREE.Vector2(p[0],-p[1])));
   const ell=(cx,cz,rx,rz)=>{const o=[];for(let i=0;i<40;i++){const a=i/40*6.2832,k=1+.06*Math.sin(a*3+cx);o.push([cx+Math.cos(a)*rx*k,cz+Math.sin(a)*rz*k]);}return o;};
-  const NP=[ell(-27,-22.5,8,4.6),ell(-9.5,-22.5,7.8,4.6),ell(8.5,-22.5,7.8,4.6),ell(26,-22.5,8,4.6),ell(-34,-5,5,8),ell(35,-5,4.6,8.5)];u.pools=[P].concat(NP);
+  const NP=[ell(-27,-22.5,8,4.6),ell(-9.5,-22.5,7.8,4.6),ell(8.5,-22.5,7.8,4.6),ell(26,-22.5,8,4.6),ell(-34,-5,5,8),ell(35,-5,4.6,8.5),ell(-28,9.5,5.6,5.6)];u.pools=[P].concat(NP);
   const pz=new THREE.Shape();pz.moveTo(-40,-28);pz.lineTo(40,-28);pz.lineTo(40,28);pz.lineTo(-40,28);pz.closePath();pz.holes.push(hole());NP.forEach(Q=>pz.holes.push(new THREE.Path(Q.map(p=>new THREE.Vector2(p[0],-p[1])))));
   g.add(aqFlat(pz,GY,[new THREE.MeshLambertMaterial({map:aqTex('tile')}),new THREE.MeshLambertMaterial({color:0xd5f0f5})]));
   const rg=aqShape(P,[1.03,1.09]);rg.holes.push(hole());g.add(aqFlat(rg,GY+.08,M(0xfff6e6)));
@@ -3518,25 +3518,33 @@ function mkAqua(){
     for(let i=0;i<N;i++){const f=FT[FI[i]],s=(t*.75+PH[i])%1,r=f[3]*s*RN[i],h=f[2]*(.72+.28*(1-RN[i]))*4*s*(1-s);PX[i*3]=f[0]+Math.cos(AN[i])*r;PX[i*3+1]=f[5]+h;PX[i*3+2]=f[1]+Math.sin(AN[i])*r;}
     pg.attributes.position.needsUpdate=true;RG.forEach(o=>{const s=(t*.75+o.j*.5)%1,r=o.f[3]*.5+o.f[3]*1.1*s;o.m.scale.set(r,1,r);o.m.material.opacity=.5*(1-s);});
     const b=u.b;cx.visible=!!b&&!(b.bm>0);if(cx.visible)cx.scale.set(6.4+.3*Math.sin(t*5),2.75+.12*Math.sin(t*5),1);};
-  // ===== PATAUGEOIRE ENFANTS : structure bambou, toits de chaume, toboggan, canard à jet d'eau =====
-  {const KX=-28,KZ=9.5,Y0=GY,BAM=0xc9a45a,WDK=0xa07a45;
-    const wall=new THREE.Mesh(new THREE.CylinderGeometry(5.7,5.7,.62,40,1,true),new THREE.MeshLambertMaterial({color:0xfff1d6,side:2}));wall.position.set(KX,Y0+.31,KZ);
-    const rim=new THREE.Mesh(new THREE.TorusGeometry(5.7,.2,8,40).rotateX(Math.PI/2),M(0xfff6e6));rim.position.set(KX,Y0+.63,KZ);
-    const kw=new THREE.Mesh(new THREE.CylinderGeometry(5.6,5.6,.02,40),wm.clone());kw.material.color.set(0x56cdf5);kw.material.opacity=.7;kw.position.set(KX,Y0+.38,KZ);noSh(kw);
-    g.add(wall,rim,cyl(5.6,5.6,.04,0x8fdcf2,KX,Y0+.02,KZ,40),kw);
-    const bp=(x,z,h)=>{g.add(cyl(.17,.18,h,BAM,x,Y0+h/2,z,8));for(let y=.5;y<h;y+=.62){const r=new THREE.Mesh(new THREE.TorusGeometry(.18,.035,5,10).rotateX(Math.PI/2),M(0x8a6a34));r.position.set(x,Y0+y,z);g.add(r);}};
-    const tw=(x,z,h)=>{[[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]].forEach(q=>bp(x+q[0],z+q[1],h+1.9));g.add(box(2,.14,2,WDK,x,Y0+h,z),cone(1.9,1.1,0xb89a55,x,Y0+h+2.45,z,10),new THREE.Mesh(new THREE.TorusGeometry(1.75,.1,6,18).rotateX(Math.PI/2),M(0x8a7038)).translateX(x).translateY(Y0+h+1.95).translateZ(z));[-.8,.8].forEach(o=>g.add(box(2,.07,.07,BAM,x,Y0+h+.7,z+o),box(.07,.07,2,BAM,x+o,Y0+h+.7,z)));};
+  // ===== PATAUGEOIRE ENFANTS (bassin creusé) : structure bambou, toits de chaume, toboggan, canard, champignons d'eau =====
+  {const KX=-28,KZ=9.5,Y0=GY,BAM=0xc9a45a,WDK=0xa07a45,n0=g.children.length;
+    // on retire transats, parasols, tables et plantes qui étaient dans le bassin
+    const rm=(grp,lim)=>{for(let i=Math.min(lim,grp.children.length)-1;i>=0;i--){const c=grp.children[i],dx=c.position.x-KX,dz=c.position.z-KZ;if(dx*dx+dz*dz<6.2*6.2&&c.position.y<9)grp.remove(c);}};
+    rm(g,n0);rm(top,1e9);['lg','tb'].forEach(k=>{A[k]=A[k].filter(q=>(q.x-KX)*(q.x-KX)+(q.z-KZ)*(q.z-KZ)>=6.8*6.8);});
+    const bp=(x,z,h)=>{g.add(cyl(.17,.18,h+.28,BAM,x,Y0-.14+h/2,z,8));for(let y=.3;y<h;y+=.62){const r=new THREE.Mesh(new THREE.TorusGeometry(.18,.035,5,10).rotateX(Math.PI/2),M(0x8a6a34));r.position.set(x,Y0+y,z);g.add(r);}};
+    const tw=(x,z,h)=>{[[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]].forEach(q=>bp(x+q[0],z+q[1],h+1.9));g.add(box(2,.14,2,WDK,x,Y0+h,z),cone(1.9,1.1,0xb89a55,x,Y0+h+2.45,z,10),_sph(.14,0xf59e0b,x,Y0+h+3.05,z));
+      const rg=new THREE.Mesh(new THREE.TorusGeometry(1.75,.1,6,18).rotateX(Math.PI/2),M(0x8a7038));rg.position.set(x,Y0+h+1.95,z);g.add(rg);
+      for(let i=0;i<20;i++){const an=i/20*6.283;g.add(box(.09,.45,.05,0x9a7b3f,x+Math.cos(an)*1.72,Y0+h+1.7,z+Math.sin(an)*1.72));}
+      [[-.8,-.8],[.8,.8]].forEach((q,i)=>{g.add(cyl(.01,.01,.4,0x6b5a45,x+q[0],Y0+h+1.7,z+q[1],3),_sph(.15,[0xef4444,0xfacc15][i],x+q[0],Y0+h+1.4,z+q[1]));});
+      [-.8,.8].forEach(o=>g.add(box(2,.07,.07,BAM,x,Y0+h+.7,z+o),box(.07,.07,2,BAM,x+o,Y0+h+.7,z)));};
     const H1=1.9;tw(-31,9.5,H1);tw(-26.5,9.5,H1);
     g.add(box(2.9,.1,.9,WDK,-28.75,Y0+H1,9.5),box(2.9,.07,.07,BAM,-28.75,Y0+H1+.7,9.1),box(2.9,.07,.07,BAM,-28.75,Y0+H1+.7,9.9));
-    for(let i=0;i<8;i++)g.add(box(1,.12,.42,0x7a4a2a,-26.5,Y0+.14+i*.23,13.7-i*.4),box(1,.5,.05,0x7a4a2a,-26.5,Y0+.14+i*.23-.2,13.7-i*.4));
-    [-1.05,1.05].forEach(o=>{const r=box(.08,.08,3.6,BAM,-26.5+o,Y0+1.35,12.1);r.rotation.x=-.52;g.add(r);});
-    A.ks={pts:aqFlume(g,[[-31,Y0+1.95,10.7],[-31,Y0+1.5,11.9],[-31,Y0+.95,13.1],[-31,Y0+.5,14.3]],0xfacc15),occ:false};
+    for(let i=0;i<9;i++)g.add(box(1,.12,.42,0x7a4a2a,-26.5,Y0-.14+i*.26,14.1-i*.45),box(1,.45,.05,0x7a4a2a,-26.5,Y0-.14+i*.26-.2,14.1-i*.45));
+    [-1.05,1.05].forEach(o=>{const r=box(.08,.08,4.3,BAM,-26.5+o,Y0+1.15,12.3);r.rotation.x=-.45;g.add(r);});
+    A.ks={pts:aqFlume(g,[[-31,Y0+1.95,10.7],[-31,Y0+1.5,11.9],[-31,Y0+.8,13.1],[-31,Y0+.1,14.3]],0xfacc15),occ:false};
+    // bouées flottantes
+    const rings=[[-29.5,12,0xef4444],[-25.5,12.6,0x3b82f6],[-30.5,6.5,0xfacc15]].map(q=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.5,.14,8,18).rotateX(Math.PI/2),M(q[2]));r.position.set(q[0],WY+.02,q[1]);g.add(r);return r;});
+    // champignons arroseurs
+    const em=[{x:-22.2-1.2,y:Y0+1.74,z:8.4,vx:-3,vy:1.8,vz:0,n:70}];
+    [[-30,12.6],[-25.8,12.4],[-29.4,6.4],[-25.4,6.8]].forEach((q,i)=>{g.add(cyl(.07,.08,.5,0x9ca3af,q[0],WY+.05,q[1],6),cone(.4,.3,[0xef4444,0xfacc15,0x22c55e,0x3b82f6][i],q[0],WY+.45,q[1],10));for(let k=0;k<6;k++){const an=k/6*6.283;em.push({x:q[0],y:WY+.6,z:q[1],vx:Math.cos(an)*1.5,vy:2.2,vz:Math.sin(an)*1.5,n:10});}});
     // canard géant crachant un jet d'eau
     const dk=new THREE.Group(),yl=0xfde047,sp=(r,c,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),M(c));o.position.set(x,y,z);o.scale.set(sx||1,sy||1,sz||1);dk.add(o);};
     sp(1,yl,0,.6,0,1.15,.85,.85);sp(.55,yl,-.95,1.45,0);sp(.1,0x111827,-1.35,1.62,.28);sp(.1,0x111827,-1.35,1.62,-.28);sp(.45,yl,.3,.7,.8,1,.45,.3);sp(.45,yl,.3,.7,-.8,1,.45,.3);dk.add(box(.6,.16,.45,0xf97316,-1.5,1.4,0),cone(.35,.7,yl,1.35,.95,0,6));dk.children[dk.children.length-1].rotation.z=-1.2;
-    dk.scale.setScalar(.8);dk.position.set(-22.6,Y0+.62,8.4);g.add(dk);
-    const JN=70,jp=new Float32Array(JN*3),jg=new THREE.BufferGeometry();jg.setAttribute('position',new THREE.BufferAttribute(jp,3));const jt=new THREE.Points(jg,new THREE.PointsMaterial({color:0xd8f3ff,size:.17,transparent:true,opacity:.9,depthWrite:false}));jt.frustumCulled=false;g.add(jt);
-    const jet=t=>{dk.position.y=Y0+.62+Math.sin(t*1.7)*.03;const x0=-22.6-1.2,y0=Y0+.62+1.12,T=.8;for(let i=0;i<JN;i++){const s=((t*.9+i/JN)%1)*T;jp[i*3]=x0-3*s+Math.sin(i*7.3)*.05*s;jp[i*3+1]=Math.max(Y0+.4,y0+1.8*s-4.9*s*s);jp[i*3+2]=8.4+Math.sin(i*3.1)*.08*s;}jg.attributes.position.needsUpdate=true;};
+    dk.scale.setScalar(.8);dk.position.set(-22.2,Y0+.62,8.4);g.add(dk);
+    let NN=0;em.forEach(e=>NN+=e.n);const jp=new Float32Array(NN*3),jg=new THREE.BufferGeometry();jg.setAttribute('position',new THREE.BufferAttribute(jp,3));const jt=new THREE.Points(jg,new THREE.PointsMaterial({color:0xd8f3ff,size:.17,transparent:true,opacity:.9,depthWrite:false}));jt.frustumCulled=false;g.add(jt);
+    const jet=t=>{dk.position.y=Y0+.62+Math.sin(t*1.7)*.03;rings.forEach((r,i)=>{r.position.y=WY+.02+Math.sin(t*1.5+i*2)*.02;r.rotation.z=Math.sin(t+i)*.08;});let k=0;em.forEach((e,ei)=>{const T=(e.vy+Math.sqrt(e.vy*e.vy+19.6*Math.max(0,e.y-WY)))/9.8;for(let i=0;i<e.n;i++){const s=((t*.9+i/e.n+ei*.11)%1)*T;jp[k++]=e.x+e.vx*s;jp[k++]=Math.max(WY+.02,e.y+e.vy*s-4.9*s*s);jp[k++]=e.z+e.vz*s+Math.sin(i*3.1)*.05*s;}});jg.attributes.position.needsUpdate=true;};
     const oa=u.anim;u.anim=t=>{if(oa)oa(t);jet(t);};}
   return g;}
 /* --- vacanciers : nage, transats, tables en famille, commande au bar (10 à 36 €), toboggans --- */
@@ -3549,10 +3557,10 @@ function aqNext(p,a){const A=a.A,b=a.b,t=a.plan.shift(),W=[],Y=AQ.GY,YS=AQ.WY-.0
   const exit=()=>{W0(RNx(-4,4),15.8);W.push({end:1,x:0,z:15.8,y:Y,m:'w'});};
   const swimOut=()=>{const e=RNx(-8,-3);W0(e,5.8,YS,'s');W0(e,7.8);W0(e,9.6);};
   if(!t){exit();return;}
-  if(t==='kids'){const KX=-28,KZ=9.5,rp=r=>{const an=Math.random()*6.283,d=Math.sqrt(Math.random())*r;return[KX+Math.cos(an)*d,KZ+Math.sin(an)*d];};
-    W0(-21.5,14.8);W0(-23.4,13.4);let n=3+(Math.random()*3|0);while(n--){const q=rp(4.2);W0(q[0],q[1],Y,'n');}
-    n=2+(Math.random()*2|0);while(n--){const q=rp(3.8);W0(q[0],q[1],Y+.4,'c');}
-    const ks=A.ks;if(ks&&!ks.occ&&Math.random()<.85){ks.occ=true;a.rel.push(()=>{ks.occ=false;});const H=Y+1.97;W0(-26.5,13.9,Y,'n');W0(-26.5,10.7,H,'u');W0(-28.7,9.5,H);W0(-31,9.5,H);W0(-31,10.5,H);ks.pts.forEach((q,i)=>{const o=W0(q.x,q.z,q.y+.12,'r');if(i===ks.pts.length-1)o.cb=()=>{ks.occ=false;};});W0(-29,12.5,Y,'n');n=2;while(n--){const q=rp(3.5);W0(q[0],q[1],Y+.4,'c');}}
+  if(t==='kids'){const KX=-28,KZ=9.5,FY=AQ.WY-.25,rp=r=>{const an=Math.random()*6.283,d=Math.sqrt(Math.random())*r;return[KX+Math.cos(an)*d,KZ+Math.sin(an)*d];};
+    W0(-21.5,14.8);W0(-23.4,13.4);let n=3+(Math.random()*3|0);while(n--){const q=rp(4.2);W0(q[0],q[1],FY,'n');}
+    n=2+(Math.random()*2|0);while(n--){const q=rp(3.8);W0(q[0],q[1],FY+.4,'c');}
+    const ks=A.ks;if(ks&&!ks.occ&&Math.random()<.85){ks.occ=true;a.rel.push(()=>{ks.occ=false;});const H=Y+1.97;W0(-26.5,13.9,FY,'n');W0(-26.5,10.7,H,'u');W0(-28.7,9.5,H);W0(-31,9.5,H);W0(-31,10.5,H);ks.pts.forEach((q,i)=>{const o=W0(q.x,q.z,q.y+.12,'r');if(i===ks.pts.length-1)o.cb=()=>{ks.occ=false;};});W0(-29,12.5,FY,'n');n=2;while(n--){const q=rp(3.5);W0(q[0],q[1],FY+.4,'c');}}
     W0(-23.4,13.4,Y,'n');W0(-21.5,14.8);return;}
   if(t==='swim'){const e=RNx(-8,-3);W0(e,9.6);W0(e,7.8);W0(e,5.8,YS,'s');let n=3+(Math.random()*4|0),px=e,pz=5.8;for(let k=0;n>0&&k<50;k++){const x=RNx(-16,18),z=RNx(-8,6);if(aqWater(A,x,z)&&aqWater(A,(x+px)/2,(z+pz)/2)){W0(x,z,YS,'s');px=x;pz=z;n--;}}W0(RNx(-8,-3),5.8,YS,'s');W0(e,7.8);W0(e,9.6);return;}
   if(t==='slide'){const s=A.sl.filter(q=>!q.occ);if(!s.length)return aqNext(p,a);const sl=s[Math.random()*s.length|0];sl.occ=true;a.rel.push(()=>{sl.occ=false;});
