@@ -205,6 +205,7 @@ body:not(.mob) #dock{top:78px;max-height:calc(100vh - 160px);padding:2px 4px 8px
 #cleanp .prog{height:10px;margin:4px 0 0}
 #clav{width:50px;height:50px;border-radius:14px;overflow:hidden;background:#cfe9a0;flex:none;border:2px solid #fff}
 .mob #cleanp{left:6px;bottom:calc(82px + env(safe-area-inset-bottom,0px));width:min(280px,72vw)}
+body:not(.mob) #dock{padding-right:12px;padding-top:10px}.mob #dock{padding-top:12px}
 </style>
 </head>
 <body>
@@ -364,7 +365,7 @@ const TECHS=[
 {id:'brigade',i:'👨‍🍳',n:'Brigade de cuisine',cost:30000,days:4,req:['commerce'],d:'Permet d\'embaucher serveurs et cuisiniers (obligatoires pour ouvrir un restaurant).'},
 {id:'eau',i:'💧',n:"Gestion de l'eau",cost:2000,days:1,u:['tank','fountain'],d:"Débloque les citernes d'eau (500 L) et la fontaine à jets d'eau (Loisirs)."},
 {id:'camion',i:'🚛',n:'Camion-citerne automatique',cost:50000,days:5,req:['eau'],d:"Quand une citerne est vide, un camion-citerne arrive et la remplit tout seul (même prix que le remplissage manuel : 0,15 €/L)."},
-{id:'entretien',i:'🧽',n:'Métier : Entreteneur',cost:12000,days:3,req:['eau'],d:"Débloque l'Entreteneur : il retire tout seul les poissons morts des lacs."},
+{id:'mecplus',i:'🛠️',n:'Mécanicien +',cost:25000,days:5,req:['eau'],d:"Tes mécaniciens réparent aussi l'état général des bâtiments (usure) et assurent leur entretien courant, en plus des pannes."},{id:'entretien',i:'🧽',n:'Métier : Entreteneur',cost:12000,days:3,req:['eau'],d:"Débloque l'Entreteneur : il retire tout seul les poissons morts des lacs."},
 {id:'elec',i:'⚡',n:'Réseau électrique',cost:4000,days:2,u:['transfo'],d:'Débloque les transformateurs.'},
 {id:'eolien',i:'🌬️',n:'Énergie éolienne',cost:20000,days:4,req:['elec'],u:['wind'],d:'Débloque les éoliennes.'},
 {id:'eolien2',i:'🔋',n:'Éolienne +',cost:55000,days:6,req:['eolien'],u:['battery'],d:'Débloque les batteries 50 kW (Construire > Réseaux). Reliez-les à des éoliennes (10 kW chacune), puis reliez la batterie à vos tentes, chalets, etc.'},
@@ -740,7 +741,9 @@ const LEVELS=[
 [['Piscine',()=>cnt('pool')>0],['Restaurant',()=>cnt('restaurant')>0],['12 décorations',()=>decoN()>=12],['18 points de loisirs/services',()=>funV()>=18],['Isolation & double vitrage',()=>matL()>=2]],
 [['Un chalet et un safari lodge',()=>cnt('chalet')>0&&cnt('lodge')>0],['Une paillote sur la plage',()=>cnt('paillote')>0],['30 points de loisirs/services',()=>funV()>=30],['Architecture premium',()=>matL()>=3]]
 ];
-function starLevel(){let n=0;for(const L of LEVELS){if(L.every(c=>c[1]()))n++;else break;}return n;}
+function campStars(){let n=0;for(const L of LEVELS){if(L.every(c=>c[1]()))n++;else break;}return n;}
+function npcAvis(){const h=window.NPC_HAP;return(h===undefined||!window.NPC_N)?null:Math.max(0,Math.min(5,h/20+.4));}
+function starLevel(){const c=campStars(),a=npcAvis();if(c===0||a===null)return c;return Math.max(0,Math.min(5,Math.round(c*.65+a*.35)));}
 const LOANS=[{n:"Prêt d'amorce",a:20000,days:30},{n:'Prêt expansion',a:60000,days:60},{n:'Grand emprunt',a:150000,days:120}];
 
 function newState(){
@@ -757,7 +760,7 @@ function newState(){
 }
 let S=newState();
 try{var raw=window.CampingCloud?window.CampingCloud.getInitialRaw():localStorage.getItem(SAVE);if(raw){var L=JSON.parse(raw);if(L&&L.parcels)S=L;}}catch(e){}
-if(!S.staff)S.staff={rec:1,clean:0,mech:0};S.staff.gard=S.staff.gard||0;if(S.lost===undefined)S.lost=0;S.buildings.forEach(b=>{if(b.st==='res')b.st='free';if(b.st==='cleaning')b.st='dirty';b.fx=0;});
+if(!S.staff)S.staff={rec:1,clean:0,mech:0};S.staff.gard=S.staff.gard||0;if(S.lost===undefined)S.lost=0;S.buildings.forEach(b=>{if(b.st==='res')b.st='free';if(b.st==='cleaning')b.st='dirty';b.fx=0;b.mx=0;});
 S.paths=S.paths||[];S.ui=S.ui||'auto';if(S.pricing&&!S.pr300){S.pr300=1;for(const k in S.pricing)S.pricing[k]+=300;}S.name=S.name||'Les Flots Bleus';S.hw=S.hw||0;if(S.staff)S.staff.gard=S.staff.gard||0;if(S.ex===undefined)S.ex=0;if(S.staff.wait===undefined){S.staff.wait=0;S.staff.cook=0;}S.lastLoan=S.lastLoan||0;S.fish=S.fish||[];S.staff.ent=S.staff.ent||0;S.staff.bar=S.staff.bar||0;S.staff.anim=S.staff.anim||0;if(S.wd===undefined)S.wd=((S.month-1)*30+S.day-1)%7;
 function save(){try{if(window.CampingCloud)window.CampingCloud.notify();else localStorage.setItem(SAVE,JSON.stringify(S));}catch(e){}}
 if(window.CampingCloud)window.CampingCloud.attach(function(){return S;},
@@ -3560,25 +3563,27 @@ addEventListener('pointermove',e=>{
 });
 cvs.addEventListener('wheel',e=>{radius=Math.max(pnj?3:radMin(),Math.min(pnj?20:320,radius+e.deltaY*.08));updCam();},{passive:true});
 cvs.addEventListener('contextmenu',e=>{e.preventDefault();if(mobUI)return;if(placing||pathMode||linkMode)cancelPlacement();});
-const keys={};
+const keys={},kc={};addEventListener('blur',()=>{for(const k in kc)kc[k]=false;for(const k in keys)keys[k]=false;});
 addEventListener('keydown',e=>{
   if(spectate||(e.target&&e.target.tagName==='INPUT'))return;
-  keys[e.key.toLowerCase()]=true;
+  keys[e.key.toLowerCase()]=true;kc[e.code]=true;if(e.key===' '&&!(e.target&&/BUTTON|SELECT|TEXTAREA/.test(e.target.tagName)))e.preventDefault();
   if(e.key==='Escape'){if(pnj)exitPnj();else if(placing||pathMode||linkMode||brushOn||fishMode!==null)cancelPlacement();else closeMod();}if(e.key==='Enter'&&pathMode)finishPath(false);
   if(e.key.toLowerCase()==='r')rotatePlacement();if(e.key.toLowerCase()==='n')toggleNet();if(e.key.toLowerCase()==='g')toggleGrid();
 });
-addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;kc[e.code]=false;});
 function panKeys(dt){
   if(pnj||drop||spectate)return;let fx=0,fz=0;
-  if(keys['arrowup']||keys['z']||keys['w'])fz-=1;
-  if(keys['arrowdown']||keys['s'])fz+=1;
-  if(keys['arrowleft']||keys['q']||keys['a'])fx-=1;
-  if(keys['arrowright']||keys['d'])fx+=1;
-  if(!fx&&!fz)return;
-  const sp=radius*.8*dt;
+  if(keys['arrowup']||kc.KeyW)fz-=1;
+  if(keys['arrowdown']||kc.KeyS)fz+=1;
+  if(keys['arrowleft']||kc.KeyA)fx-=1;
+  if(keys['arrowright']||kc.KeyD)fx+=1;
+  const bst=(keys['shift']||kc.ShiftLeft||kc.ShiftRight)?3.2:1;let fy=0;if(kc.KeyE||kc.Space)fy+=1;if(kc.KeyQ)fy-=1;if(window._flyY)fy+=window._flyY;
+  if(fy){target.y=Math.max(Math.max(0,heightAt(target.x,target.z)),Math.min(160,target.y+fy*Math.max(14,radius*.5)*bst*dt));}
+  if(!fx&&!fz){if(fy)updCam();return;}
+  const sp=radius*.8*bst*dt;
   target.x+=(Math.cos(theta)*fx+Math.sin(theta)*fz)*sp;
   target.z+=(-Math.sin(theta)*fx+Math.cos(theta)*fz)*sp;
-  target.x=Math.max(-150,Math.min(150,target.x));target.z=Math.max(-80,Math.min(340,target.z));
+  target.x=Math.max(-150,Math.min(150,target.x));target.z=Math.max(-80,Math.min(340,target.z));target.y=Math.max(target.y,Math.max(0,heightAt(target.x,target.z)));
   updCam();
 }
 
@@ -3952,6 +3957,9 @@ function stats(){
   return {inc:Math.round(inc),exp:Math.round(exp),stars:Math.max(1,starLevel()),people:persons,has:has};
 }
 function refreshHUD(){
+  {const nb=document.querySelector('button[data-m="research"]');if(nb){const n=S.research?0:TECHS.filter(t=>!S.techs.includes(t.id)&&(t.req||[]).every(r=>S.techs.includes(r))&&S.money>=t.cost).length;let d=nb.querySelector('.rdot');
+    if(!d){d=document.createElement('i');d.className='rdot';d.style.cssText='position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#ef4444;color:#fff;font:700 10px/18px system-ui,sans-serif;text-align:center;font-style:normal;box-shadow:0 0 0 2px rgba(0,0,0,.35);pointer-events:none';nb.appendChild(d);if(getComputedStyle(nb).position==='static')nb.style.position='relative';}
+    d.style.display=n?'block':'none';d.textContent=n;}}
   const st=stats();
   $('money').textContent=Math.round(S.money).toLocaleString('fr-FR')+' €';
   const net=st.inc-st.exp;
@@ -4026,7 +4034,7 @@ function openMod(k){
     b.querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>{const l=LOANS[x.dataset.i];if(Date.now()-(S.lastLoan||0)<1800000)return;S.lastLoan=Date.now();S.money+=l.a;S.debt+=Math.round(l.a*1.15);toast('Fonds reçus : '+l.a.toLocaleString('fr-FR')+' €');play(1500,.15);refreshHUD();save();openMod('bank');});
   }else if(k==='staff'){
     $('mt').textContent='👔 Personnel (salaires payés chaque jour)';
-    const RL=[['rec','🧑‍💼','Réceptionniste',40,"Accueille les vacanciers. Sans réceptionniste, tu dois cliquer toi-même sur chaque voiture à la barrière (60 s max, sinon elle repart)."],['clean','🧹','Agent de ménage',35,"Nettoie logements après chaque départ. Un logement sale ne peut pas être reloué."],['mech','🔧','Mécanicien',50,"Répare piscine, toboggan et sanitaires quand ils tombent en panne."],['wait','🤵','Serveur',38,"Sert les clients. Sans serveur ET cuisinier, un restaurant n'accueille personne."],['gard','🌿','Jardinier',36,"Ramasse les feuilles tombées, arrose la pelouse quand il fait chaud et entretient les espaces verts. Avec la recherche Reboisement, il replante les arbres tombés dans les tempêtes."],['cook','👨‍🍳','Cuisinier',55,"Prépare les repas. Indispensable avec au moins un serveur."],['ent','🧽','Entreteneur',42,"Retire automatiquement les poissons morts des lacs (sinon, il faut cliquer sur chacun)."],['anim','🎤','Animateur',60,"Fait le spectacle sur la scène chaque soir (DJ, concerts, animations). Sans animateur, la scène reste vide."],['bar','🍹','Barman',45,"Reste dans le bar du complexe aquatique et prépare les cocktails (10 à 36 € par commande). Sans barman, une croix rouge « manque de personnel » s'affiche au-dessus du bar."]];
+    const RL=[['rec','🧑‍💼','Réceptionniste',40,"Accueille les vacanciers. Sans réceptionniste, tu dois cliquer toi-même sur chaque voiture à la barrière (60 s max, sinon elle repart)."],['clean','🧹','Agent de ménage',35,"Nettoie logements après chaque départ. Un logement sale ne peut pas être reloué."],['mech','🔧','Mécanicien',50,"Répare piscine, toboggan et sanitaires quand ils tombent en panne. Avec la recherche Mécanicien +, il remet aussi en état et entretient tous les bâtiments."],['wait','🤵','Serveur',38,"Sert les clients. Sans serveur ET cuisinier, un restaurant n'accueille personne."],['gard','🌿','Jardinier',36,"Ramasse les feuilles tombées, arrose la pelouse quand il fait chaud et entretient les espaces verts. Avec la recherche Reboisement, il replante les arbres tombés dans les tempêtes."],['cook','👨‍🍳','Cuisinier',55,"Prépare les repas. Indispensable avec au moins un serveur."],['ent','🧽','Entreteneur',42,"Retire automatiquement les poissons morts des lacs (sinon, il faut cliquer sur chacun)."],['anim','🎤','Animateur',60,"Fait le spectacle sur la scène chaque soir (DJ, concerts, animations). Sans animateur, la scène reste vide."],['bar','🍹','Barman',45,"Reste dans le bar du complexe aquatique et prépare les cocktails (10 à 36 € par commande). Sans barman, une croix rouge « manque de personnel » s'affiche au-dessus du bar."]];
     b.innerHTML='<div class="grid">'+RL.map(r=>{const lk=(r[0]==='bar'&&!S.techs.includes('pool'))||((r[0]==='wait'||r[0]==='cook')&&!S.techs.includes('brigade'))||(r[0]==='gard'&&!S.techs.includes('jardin'))||(r[0]==='ent'&&!S.techs.includes('entretien'))||(r[0]==='anim'&&!S.techs.includes('scene'));return '<div class="card '+(lk?'lock':'')+'"><div style="font-size:26px">'+r[1]+'</div><b>'+r[2]+'</b><div style="color:var(--mu)">'+r[4]+'</div><div>Salaire : '+r[3]+' €/jour chacun</div>'+(lk?'<div style="color:#fbbf24">🔬 Recherche « '+(r[0]==='anim'?'Scène &amp; Spectacles':r[0]==='bar'?'Piscine & balnéo':r[0]==='gard'?'Jardinage':r[0]==='ent'?'Métier : Entreteneur':'Brigade de cuisine')+' » requise</div>':'<div style="display:flex;gap:8px;align-items:center"><button class="btn s" data-k="'+r[0]+'" data-d="-1">−</button><b style="font-size:18px">'+(S.staff[r[0]]||0)+'</b><button class="btn" data-k="'+r[0]+'" data-d="1">+ Embaucher</button></div>')+'</div>';}).join('')+'</div><p style="margin-top:12px;color:var(--mu);font-size:12px">Pastilles : 🟢 libre • 🔵 occupé • 🟤 sale • 🟡 nettoyage / réparation • 🔴 panne • 🟠 restaurant fermé (manque serveur/cuisinier) • ❌ non relié à un chemin.</p>';
     b.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{const k2=x.dataset.k,n=(S.staff[k2]||0)+(+x.dataset.d);if(n<0||n>6)return;S.staff[k2]=n;syncWorkers();refreshHUD();save();play(500,.08);openMod('staff');});
   }else if(k==='research'){
@@ -4040,8 +4048,8 @@ function openMod(k){
     b.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{const t=TECHS.find(q=>q.id===x.dataset.r);S.money-=t.cost;S.research={id:t.id,prog:0};toast('🔬 Recherche lancée : '+t.n);play(600,.15);refreshHUD();save();openMod('research');});
   }else if(k==='stars'){
     $('mt').textContent='⭐ Comment gagner des étoiles';
-    const cur=starLevel();
-    b.innerHTML='<p style="color:var(--mu);font-size:12px;margin-bottom:12px">Niveau actuel : '+Math.max(1,cur)+' ★. Chaque étoile attire plus de clients. Il faut remplir tous les critères du niveau précédent pour passer au suivant.</p>'+
+    const cur=campStars();
+    b.innerHTML='<p style="color:var(--mu);font-size:12px;margin-bottom:12px">Niveau actuel : '+Math.max(1,starLevel())+' ★ (65 % camping : '+cur+' ★ • 35 % avis des vacanciers : '+(npcAvis()===null?"—":npcAvis().toFixed(1))+'/5). Chaque étoile attire plus de clients. Il faut remplir tous les critères du niveau précédent pour passer au suivant.</p>'+
     LEVELS.map((L,i)=>'<div class="card" style="margin-bottom:10px"><b style="color:#fbbf24">'+'★'.repeat(i+1)+' '+(i<cur?'✅ Obtenu':'')+'</b>'+L.map(c=>'<div class="'+(c[1]()?'ok':'no')+'">'+(c[1]()?'✔':'✖')+' '+c[0]+'</div>').join('')+'</div>').join('');
   }else if(k==='opts'){
     $('mt').textContent='⚙️ Options';
@@ -4665,7 +4673,7 @@ function syncWorkers(){
   const col={rec:0x2563eb,clean:0xeab308,mech:0xf97316,wait:0xf8fafc,cook:0xffffff,gard:0x16a34a};
   ['rec','clean','mech','wait','cook','gard'].forEach(r=>{let mine=workers.filter(w=>w.role===r);
     while(mine.length<S.staff[r]){const m=mkHuman(col[r],r);m.position.set(EX-4+Math.random()*4,0,-17);scene.add(m);const w={role:r,m:m,task:null,prog:0};workers.push(w);mine.push(w);}
-    while(mine.length>S.staff[r]){const w=mine.pop();if(w.task){if(w.role==='clean'&&w.task.st==='cleaning')w.task.st='dirty';w.task.fx=0;}scene.remove(w.m);workers.splice(workers.indexOf(w),1);}});
+    while(mine.length>S.staff[r]){const w=mine.pop();if(w.task){if(w.role==='clean'&&w.task.st==='cleaning')w.task.st='dirty';w.task.fx=0;w.task.mx=0;}scene.remove(w.m);workers.splice(workers.indexOf(w),1);}});
 }
 function workersTick(sdt,gd,t){
   BARQ=BARQ.filter(o=>!o.served&&!o.dead);BARQ.forEach(o=>{if(o.taken&&!workers.some(w=>w.bq&&w.bq.o===o))o.taken=false;});
@@ -4675,7 +4683,8 @@ function workersTick(sdt,gd,t){
     if(w.task&&!S.buildings.includes(w.task))w.task=null;
     if(!w.task){
       if(w.role==='clean'){const b=S.buildings.find(q=>q.st==='dirty');if(b){b.st='cleaning';w.task=b;w.prog=0;}}
-      if(w.role==='mech'){const b=S.buildings.find(q=>q.br&&!q.fx);if(b){b.fx=1;w.task=b;w.prog=0;}}
+      if(w.role==='mech'){const b=S.buildings.find(q=>q.br&&!q.fx);if(b){b.fx=1;w.task=b;w.prog=0;w.mm=0;}
+        else if(S.techs.includes('mecplus')){const m=S.buildings.filter(q=>tracked(q)&&!ROAD.includes(q.t)&&typeof q.ik==='number'&&q.ik<80&&!q.mx&&q.cn!==false).sort((x,y)=>x.ik-y.ik)[0];if(m){m.mx=1;w.task=m;w.prog=0;w.mm=1;}}}
     }
     let tg;
     if(w.role==='rec'){const r=S.buildings.find(q=>q.t==='reception'),ix=workers.filter(q=>q.role==='rec').indexOf(w);if(r){const q=bLoc(r,REC_X[ix%4],-2.1);tg=V(q[0],q[1]);w.rb=r;w.ri=ix%4;}else{tg=V(EX-3+ix*1.3,-18);w.rb=null;}}
@@ -4686,7 +4695,7 @@ function workersTick(sdt,gd,t){
     if(dist>(w.rb?.25:1.2)){if(!landStep(w,tg.x,tg.z,3.2*sdt,sdt)){limbs0(w.m);return;}w.m.userData.l.rotation.x=Math.sin(t*10)*.5;w.m.userData.r.rotation.x=-Math.sin(t*10)*.5;w.m.userData.la.rotation.x=-Math.sin(t*10)*.4;w.m.userData.ra.rotation.x=Math.sin(t*10)*.4;}
     else if(w.role==='rec'&&w.rb)recWork(w,t);
     else if(w.task){w.prog+=gd/(96*(w.role==='clean'?.15:.25));
-      if(w.prog>=1){if(w.role==='clean'){w.task.st='free';INS.cleaned(w.task);}else{w.task.br=0;w.task.fx=0;toast('🔧 '+def(w.task.t).n+' réparé');play(500,.1);}w.task=null;}}
+      if(w.prog>=1){if(w.role==='clean'){w.task.st='free';INS.cleaned(w.task);}else if(w.mm){const q=w.task;q.ik=Math.min(100,q.ik+40);if(typeof q.iq==='number')q.iq=Math.min(100,q.iq+5);q.mx=0;w.mm=0;if(q.ik>=95)toast('🛠️ '+def(q.t).n+' remis en état');}else{w.task.br=0;w.task.fx=0;toast('🔧 '+def(w.task.t).n+' réparé');play(500,.1);}w.task=null;}}
   });
 }
 let arrT=0,cT=0,nightF=0;
@@ -4803,7 +4812,11 @@ const puddleMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,poly
  vertexShader:'varying vec4 vU;varying vec2 vP;varying vec3 vW;uniform mat4 uTM;void main(){vP=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vU=uTM*w;gl_Position=projectionMatrix*viewMatrix*w;}',
  fragmentShader:'varying vec4 vU;varying vec2 vP;varying vec3 vW;uniform sampler2D uTex;uniform float uT,uRain;uniform vec3 uSky;void main(){float r=length(vP-.5)*2.;float a=1.-smoothstep(.7,1.,r);if(a<.01)discard;float rp=sin(r*38.-uT*7.+vW.x*3.+vW.z*5.);vec4 q=vU;q.xy+=rp*uRain*.005*q.w;vec3 c=texture2DProj(uTex,q).rgb;c=mix(c,uSky,.15)*vec3(.8,.88,.95);c+=uRain*pow(abs(rp),10.)*.1;gl_FragColor=vec4(c,a*.93);}'});
 const puddleG=new THREE.Group();scene.add(puddleG);let pAcc=0;
-{let sd=11;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<48;i++){const r=1.4+rn()*3,m=new THREE.Mesh(new THREE.CircleGeometry(r,24).rotateX(-Math.PI/2),puddleMat);m.position.set((rn()-.5)*270,.09,rn()*280);m.userData={th:rn()*.75,ok:false,r:r};m.visible=false;puddleG.add(m);puddles.push(m);}}
+puddleMat.side=THREE.DoubleSide;
+function blobGeo(r,rn){const N=32,pos=[0,0,0],uv=[.5,.5],idx=[],f1=2+(rn()*3|0),f2=3+(rn()*4|0),p1=rn()*6.28,p2=rn()*6.28,a1=.2+rn()*.22,a2=.1+rn()*.14,el=.5+rn()*.5;
+  for(let i=0;i<N;i++){const a=i/N*6.2832,rr=r*(1+a1*Math.sin(f1*a+p1)+a2*Math.sin(f2*a+p2)+(rn()-.5)*.14);pos.push(Math.cos(a)*rr,0,Math.sin(a)*rr*el);uv.push(.5+.5*Math.cos(a),.5+.5*Math.sin(a));idx.push(0,1+(i+1)%N,1+i);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);return g;}
+{let sd=11;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<48;i++){const r=1.4+rn()*3,m=new THREE.Mesh(blobGeo(r,rn),puddleMat);m.rotation.y=rn()*6.283;m.position.set((rn()-.5)*270,.09,rn()*280);m.userData={th:rn()*.75,ok:false,r:r};m.visible=false;puddleG.add(m);puddles.push(m);}}
 function puddlesTick(dt){pAcc+=dt;const chk=pAcc>1;if(chk)pAcc=0;puddleMat.uniforms.uT.value=clock.elapsedTime;puddleMat.uniforms.uRain.value=rain;
  puddles.forEach(p=>{const u=p.userData;if(chk)u.ok=!!ownedAt(p.position.x,p.position.z)&&!S.buildings.some(b=>{const r=rectOf(b);return p.position.x>r.x0-u.r*.6&&p.position.x<r.x1+u.r*.6&&p.position.z>r.z0-u.r*.6&&p.position.z<r.z1+u.r*.6;});
   const k=Math.max(0,Math.min(1,(wet-u.th)*3.5));p.scale.set(k,1,k);p.visible=k>.03&&u.ok;});}
@@ -5407,7 +5420,7 @@ function inBasin(B,x,y,z,mg){_uwv.set(x,y,z);B.m.worldToLocal(_uwv);if(B.poly){c
 function waterTarget(){if(!isNaN(waterLevelAt(target.x,target.z)))return true;const bl=basinList();for(const B of bl)if(inBasin(B,target.x,0,target.z,1.5))return true;return false;}
 function radMin(){return waterTarget()?4:15;}
 function phiMax(){return waterTarget()?2.45:1.5;}
-function clampCam(){if(!camClampOn||pnj)return;const c=camera.position,L=waterLevelAt(c.x,c.z);let mn=heightAt(c.x,c.z)+(isNaN(L)?.55:.35);
+function clampCam(){if(!camClampOn||pnj)return;const c=camera.position;c.x=Math.max(-230,Math.min(230,c.x));c.z=Math.max(-160,Math.min(420,c.z));c.y=Math.min(c.y,520);const L=waterLevelAt(c.x,c.z);let mn=heightAt(c.x,c.z)+(isNaN(L)?.55:.35);
   const bl=basinList();for(const B of bl)if(inBasin(B,c.x,0,c.z,-.05))mn=Math.min(mn,B.m.position.y+.12);
   if(c.y<mn)c.y=mn;}
 function uwProbe(){const c=camera.position,mg=UW.on?.09:0,L=waterLevelAt(c.x,c.z);
@@ -5678,12 +5691,12 @@ const avgK=kn?sk/kn:100;
   const bP=p.m.position,help=Math.min(.65,.35*K.binCov+.12*binNear(bP.x,bP.z,20)),sit=p.act&&p.act.k==='bench';
   v.hu=cl(v.hu+5*hrs);v.th=cl(v.th+7*hrs);v.fa=cl(v.fa+(sit?-14:4)*hrs);v.bl=cl(v.bl+6*hrs*(1-help)-(help>.2?1.2*hrs*help:0));v.fun=Math.max(0,v.fun-1.2*hrs);
   const out=!p.hide&&!p.act;
-  v.cf=cl(100-(rainOn&&out&&!p.shelt?28:0)-(T>30&&out?14:0)-(T<8?10:0)-Math.max(0,50-K.avgCl)*.6-Math.max(0,40-avgK)*.4-(nightF>.5&&out?6:0)+Math.min(12,benchNear(bP.x,bP.z,25)*4)+(sit?18:0));
+  v.cf=cl(100-(rainOn&&out&&!p.shelt?28:0)-(T>30&&out?14:0)-(T<8?10:0)-Math.max(0,50-K.avgCl)*.4-Math.max(0,40-avgK)*.25-(nightF>.5&&out?6:0)+Math.min(12,benchNear(bP.x,bP.z,25)*4)+(sit?18:0));
   v.dm=demands(p,v);
-  const pen=Math.max(0,v.hu-45)*.35+Math.max(0,v.th-45)*.35+Math.max(0,v.fa-55)*.3+Math.max(0,v.bl-50)*.4+v.dm.length*4;
-  const tg=cl(68+Math.min(14,funV()/2)+v.fun*.5+(v.cf-70)*.25-pen);
+  const pen=(Math.max(0,v.hu-55)*.3+Math.max(0,v.th-55)*.3+Math.max(0,v.fa-65)*.25+Math.max(0,v.bl-60)*.3+v.dm.length*2.5)*.7;
+  const tg=cl(78+Math.min(14,funV()/2)+v.fun*.5+(v.cf-62)*.25-pen);
   v.h+=(tg-v.h)*.06;v.sat+=(v.h-v.sat)*.01;hs+=v.h;});
- K.hap=people.length?hs/people.length:70;
+ K.hap=people.length?hs/people.length:70;window.NPC_HAP=K.hap;window.NPC_N=people.length;
  S.buildings.forEach(b=>{if(!tracked(b))return;const t=b.t,d=def(t);
   b.io=occ.get(b)||0;const cp=CAP[t];b.iu+=((cp?Math.min(1,b.io/cp):(d.acc?(b.st==='occ'?1:0):0))-b.iu)*.08;
   if(!hrs)return;
