@@ -3149,6 +3149,7 @@ function rinkOpen(b){const m=meshes.get(b.id),u=m&&m.userData;return !!(b.eo&&b.
 function rinkTick(t,dt){
   const sd=S.speed>0?dt*S.speed/4*(fxOn('time')?10:1):0,gs=dt*Math.min(3,Math.max(1,S.speed))*(fxOn('boost')?2:1);
   meshes.forEach(m=>{const u=m.userData,rk=u.rk;if(rk&&u.b)rinkUpdate(m,u,rk,u.b,t,dt,sd,gs);});}
+const RK_ZDAYS=5;   // la machine (Zamboni) passe tous les 5 jours de jeu
 function rinkUpdate(m,u,rk,b,t,dt,sd,gs){
   const Z=rk.z,mat=rk.mat,zm=rk.zm,on=!!(b.eo&&b.wo);
   if(!rk.ready&&u.pop===undefined){rk.ready=1;rkStaff(m,rk);}
@@ -3156,7 +3157,7 @@ function rinkUpdate(m,u,rk,b,t,dt,sd,gs){
   rk.sk=people.filter(q=>q.act&&q.act.b===b&&q.act.k==='rink'&&q.act.lx!==undefined);
   mat.emissiveIntensity=.1+(on?nightF*.5:0);if(rk.glows)rk.glows.forEach(sp=>{sp.material.opacity=on?Math.min(.85,nightF*1.1):0;});mat.color.setHex(on?0xffffff:0xb4c0cc);
   b.rkClosed=Z.st!=='idle';
-  if(Z.st==='idle'){if(on&&(b.zT>=1.5||(rk.q<.1&&b.zT>.3))){Z.st='wait';Z.w=0;b.rkClosed=true;}}
+  if(Z.st==='idle'){if(on&&b.zT>=RK_ZDAYS){Z.st='wait';Z.w=0;b.rkClosed=true;}}
   else if(Z.st==='wait'&&!b.wo){Z.st='idle';b.rkClosed=false;}
   else if(Z.st==='wait'){Z.w+=gs;
     const onIce=rk.sk.filter(q=>q.act.ph==='skate'||q.act.ph==='leave').length;
@@ -5181,7 +5182,7 @@ function inspX(force){const b=selB;if(!b||selP)return;
   if(WU[b.t]){const t=b.w&&S.buildings.find(x=>x.k===b.w);h+=P(b.wo?'💧 Eau : alimenté ('+WU[b.t]+' L/j)':'💧 Eau : '+(t?'citerne vide':'non raccordé'),b.wo?'#34d399':'#f87171')+BT('cw',t?'💧 Changer de citerne':"💧 Raccorder à l'eau")+(t?BT('uw','✂️'):'');}
   if(EU[b.t]){const i=b.e&&S.buildings.find(x=>x.k===b.e);h+=P(b.eo?'⚡ Électricité : alimenté ('+EU[b.t]+' kW)':'⚡ Électricité : '+(!i?'non raccordé':(i.br?'installation en panne':'réseau saturé')),b.eo?'#34d399':'#f87171')+BT('ce',i?"⚡ Changer d'installation":"⚡ Raccorder à l'électricité")+(i?BT('ue','✂️'):'');}
   if(b.t==='xmastree')h+=P(b.eo?'🎄 Sapin illuminé : les vacanciers viennent le photographier 📸 ('+(b.photos||0)+' photos prises)':'🎄 Éteint : raccordez-le à un transformateur pour allumer boules et guirlandes et attirer les photographes',b.eo?'#4ade80':'#fbbf24');
-  if(b.t==='rink'){const um=meshes.get(b.id),rk=um&&um.userData.rk;if(rk){const q=Math.round(rk.q*100),nx=Math.max(0,1.5-(b.zT||0));const noW=!b.wo,noE=!b.eo;h+=P((noW||noE)?'⚠️ Hors service : '+(noW?'eau ':'')+(noE?'électricité ':'')+'à raccorder (la glace fond sans eau ni froid)':(b.rkClosed?'🚜 Resurfaçage en cours (consomme de l’eau) : patinoire fermée':'⛸️ Ouverte : location de patins, patineurs sur la glace'),(noW||noE)?'#f87171':(b.rkClosed?'#fbbf24':'#34d399'))+P('🧊 Qualité de la glace : '+q+' %')+Bar(q,'#7dd3fc')+P('🚜 Prochain resurfaçage dans ~'+nx.toFixed(1)+' jour(s) • '+rk.sk.length+' patineur(s)');}}
+  if(b.t==='rink'){const um=meshes.get(b.id),rk=um&&um.userData.rk;if(rk){const q=Math.round(rk.q*100),nx=Math.max(0,RK_ZDAYS-(b.zT||0));const noW=!b.wo,noE=!b.eo;h+=P((noW||noE)?'⚠️ Hors service : '+(noW?'eau ':'')+(noE?'électricité ':'')+'à raccorder (la glace fond sans eau ni froid)':(b.rkClosed?'🚜 Resurfaçage en cours (consomme de l’eau) : patinoire fermée':'⛸️ Ouverte : location de patins, patineurs sur la glace'),(noW||noE)?'#f87171':(b.rkClosed?'#fbbf24':'#34d399'))+P('🧊 Qualité de la glace : '+q+' %')+Bar(q,'#7dd3fc')+P('🚜 Prochain resurfaçage dans ~'+nx.toFixed(1)+' jour(s) • '+rk.sk.length+' patineur(s)');}}
   if(b.t==='fountain')h+=P(b.shut?'🔒 Fermée : jets coupés, aucune consommation':(uOff(b)?'⚠️ Hors service : '+(!b.wo?'eau ':'')+(!b.eo?'électricité ':'')+'à raccorder':'💦 Ouverte : jets en marche'),b.shut?'#fbbf24':(uOff(b)?'#f87171':'#34d399'))+BT('fs',b.shut?'🔓 Ouvrir la fontaine':'🔒 Fermer la fontaine');
   if(b.t==='tabterr'||b.t==='tabpara'){const e=dineEst(b),ok=!!e&&dineOk(b);h+=P(e?'🔗 Lié à : '+def(e.t).n+(ok?' (ouvert)':' (fermé : eau, électricité ou serveur manquant)'):'🔗 Non liée : aucun client ne s’assoit ici',ok?'#34d399':'#f87171')+BT('tl','🔗 Lier à un établissement');}
   else if(b.t==='barbar')h+=P('🍸 Serveur requis : '+((S.staff.wait||0)>0?'présent derrière le comptoir':'aucun serveur : bar fermé')+' • eau et électricité • 75 % de familles, 25 % en solo • chaque client paie 10 à 96 €','#f0abfc');
