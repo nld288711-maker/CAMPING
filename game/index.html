@@ -595,8 +595,11 @@ loadThree([
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
   'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
   'https://unpkg.com/three@0.128.0/build/three.min.js'
-],function(){loadTC(function(){window.CampingCloud?window.CampingCloud.boot().then(start,function(e){showErr('Connexion impossible : '+(e&&e.message||e));}):start();});});
+],function(){loadTC(function(){window.CampingCloud?bootCloud(0):start();});});
 
+function bootCloud(n){window.CampingCloud.boot().then(start,function(e){
+  if(n<3){var el=document.getElementById('startmsg');if(el)el.textContent='Connexion lente… nouvelle tentative ('+(n+1)+'/3)';setTimeout(function(){bootCloud(n+1);},1500*(n+1));}
+  else showErr('Connexion impossible : '+(e&&e.message||e)+'<br><small>Vérifie ta connexion puis recharge la page.</small>');});}
 function loadTC(cb){if(window.THREE&&THREE.TransformControls)return cb();var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js';s.onload=cb;s.onerror=cb;document.head.appendChild(s);}
 function start(){
 const $=id=>document.getElementById(id);
@@ -1048,7 +1051,17 @@ let S=newState();
 try{var raw=window.CampingCloud?window.CampingCloud.getInitialRaw():localStorage.getItem(SAVE);if(raw){var L=JSON.parse(raw);if(L&&L.parcels)S=L;}}catch(e){}
 if(!S.staff)S.staff={rec:1,clean:0,mech:0};fxInit();S.staff.gard=S.staff.gard||0;if(S.lost===undefined)S.lost=0;S.buildings.forEach(b=>{if(b.st==='res')b.st='free';if(b.st==='cleaning')b.st='dirty';b.fx=0;});
 S.paths=S.paths||[];S.ui=S.ui||'auto';if(S.pricing&&!S.pr300){S.pr300=1;for(const k in S.pricing)S.pricing[k]+=300;}S.name=S.name||'Les Flots Bleus';S.hw=S.hw||0;if(S.staff)S.staff.gard=S.staff.gard||0;if(S.ex===undefined)S.ex=0;if(S.staff.wait===undefined){S.staff.wait=0;S.staff.cook=0;}S.lastLoan=S.lastLoan||0;S.fish=S.fish||[];S.staff.ent=S.staff.ent||0;S.staff.bar=S.staff.bar||0;S.staff.anim=S.staff.anim||0;if(S.wd===undefined)S.wd=((S.month-1)*30+S.day-1)%7;
-function save(){try{if(window.CampingCloud)window.CampingCloud.notify();else localStorage.setItem(SAVE,JSON.stringify(S));}catch(e){}}
+/* --- ANTI-LAG RÉSEAU : les sauvegardes sont regroupées (1 envoi max / 2,5 s) et lancées hors du rendu.
+   Avant, chaque clic envoyait TOUT le camping en ligne (très lourd sur un grand camping) et figeait le jeu. --- */
+var _svT=0,_svDirty=false,_svLast=0,_svRun=false;
+function saveNow(){clearTimeout(_svT);_svT=0;if(_svRun)return;_svDirty=false;_svLast=Date.now();_svRun=true;
+  try{if(window.CampingCloud)window.CampingCloud.notify();else localStorage.setItem(SAVE,JSON.stringify(S));}catch(e){}
+  _svRun=false;}
+function save(){_svDirty=true;if(_svT)return;var w=Math.max(400,2500-(Date.now()-_svLast));
+  _svT=setTimeout(function(){_svT=0;if(!_svDirty)return;if(window.requestIdleCallback)requestIdleCallback(function(){if(_svDirty)saveNow();},{timeout:1500});else saveNow();},w);}
+document.addEventListener('visibilitychange',function(){if(document.hidden&&_svDirty)saveNow();});
+addEventListener('pagehide',function(){if(_svDirty)saveNow();});
+addEventListener('beforeunload',function(){if(_svDirty)saveNow();});
 if(window.CampingCloud)window.CampingCloud.attach(function(){return S;},
   function(){return {name:S.name,money:Math.round(S.money),day:S.day,month:S.month,nb:S.buildings.length,stars:starLevel()};},
   function(name){const n=newState();n.name=name;return n;});
@@ -5262,7 +5275,7 @@ function openMod(k){
   }else if(k==='opts'){
     $('mt').textContent='⚙️ Options';
     b.innerHTML='<button class="btn big" id="tolobby">⬅ Retour au salon</button><div class="card" style="gap:10px"><div>Le jeu se sauvegarde automatiquement chaque jour.</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Nom du camping : <input id="cn" maxlength="24" value="'+S.name.replace(/"/g,'&quot;')+'" style="user-select:text;-webkit-user-select:text;flex:1;min-width:140px;padding:7px 9px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#f8fafc"><button class="btn" id="cnb">✏️ Renommer</button></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">📱 Affichage : <button class="btn'+(S.ui==='auto'?'':' s')+'" data-ui="auto">Auto</button><button class="btn'+(S.ui==='pc'?'':' s')+'" data-ui="pc">💻 Ordinateur</button><button class="btn'+(S.ui==='mob'?'':' s')+'" data-ui="mob">📱 Mobile</button></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn s" id="stt">🌪️ Déclencher une tempête (test)</button><button class="btn s" id="hwt">🔥 Déclencher une canicule (test)</button></div><button class="btn" id="pv">🚶 Vue PNJ (guider un visiteur)</button><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">Position de l\'entrée : <button class="btn s" data-e="-20">⏪</button><button class="btn s" data-e="-5">◀</button><b id="exv">'+EX+' m</b><button class="btn s" data-e="5">▶</button><button class="btn s" data-e="20">⏩</button></div><button class="btn" id="sv">💾 Sauvegarder maintenant</button><button class="btn r" id="rs">♻️ Recommencer à zéro</button><div style="color:var(--mu)">Contrôles : glisser = tourner • Maj+glisser ou clic droit+glisser = déplacer • molette = zoom • flèches / ZQSD = déplacer • R = pivoter</div></div>';
-    if(window.CampingCloud&&CampingCloud.isShared&&CampingCloud.isShared()){const mp=document.createElement('div');mp.className='card';mp.style.gap='6px';mp.innerHTML='<b>👥 Multijoueur</b><div>Donne ce code à ton ami : il clique sur « 🔑 Rejoindre avec un code » dans le salon.</div><div style="font-size:26px;font-weight:800;letter-spacing:4px;color:#34d399" id="mpc">…</div><button class="btn" id="mpcp">📋 Copier le code</button>';b.prepend(mp);CampingCloud.shareInfo().then(i=>{$('mpc').textContent=i.code;$('mpcp').onclick=()=>{try{navigator.clipboard.writeText(i.code);}catch(e){}toast('Code copié : '+i.code);};}).catch(()=>{$('mpc').textContent='indisponible';});}$('sv').onclick=()=>{save();toast('Sauvegardé !');};$('cnb').onclick=()=>{const v=$('cn').value.trim().slice(0,24);if(!v){toast('Le nom ne peut pas être vide');return;}S.name=v;drawSign();save();toast('🏷️ Camping renommé : '+v);};$('stt').onclick=()=>{closeMod();startStorm();};$('hwt').onclick=()=>{S.hw=3;closeMod();toast('🔥 Canicule : la pelouse va jaunir, le jardinier doit arroser.');};document.querySelectorAll('[data-ui]').forEach(bt=>bt.onclick=()=>{S.ui=bt.dataset.ui;applyUI();save();document.querySelectorAll('[data-ui]').forEach(o=>o.className='btn'+(o.dataset.ui===S.ui?'':' s'));toast(S.ui==='mob'?'📱 Mode mobile activé':S.ui==='pc'?'💻 Mode ordinateur activé':'🔄 Affichage automatique');});$('cn').onkeydown=e=>{if(e.key==='Enter')$('cnb').click();};$('pv').onclick=enterPnj;b.querySelectorAll('[data-e]').forEach(x=>x.onclick=()=>moveEntrance(+x.dataset.e));
+    if(window.CampingCloud&&CampingCloud.isShared&&CampingCloud.isShared()){const mp=document.createElement('div');mp.className='card';mp.style.gap='6px';mp.innerHTML='<b>👥 Multijoueur</b><div>Donne ce code à ton ami : il clique sur « 🔑 Rejoindre avec un code » dans le salon.</div><div style="font-size:26px;font-weight:800;letter-spacing:4px;color:#34d399" id="mpc">…</div><button class="btn" id="mpcp">📋 Copier le code</button>';b.prepend(mp);CampingCloud.shareInfo().then(i=>{$('mpc').textContent=i.code;$('mpcp').onclick=()=>{try{navigator.clipboard.writeText(i.code);}catch(e){}toast('Code copié : '+i.code);};}).catch(()=>{$('mpc').textContent='indisponible';});}$('sv').onclick=()=>{saveNow();toast('Sauvegardé !');};$('cnb').onclick=()=>{const v=$('cn').value.trim().slice(0,24);if(!v){toast('Le nom ne peut pas être vide');return;}S.name=v;drawSign();save();toast('🏷️ Camping renommé : '+v);};$('stt').onclick=()=>{closeMod();startStorm();};$('hwt').onclick=()=>{S.hw=3;closeMod();toast('🔥 Canicule : la pelouse va jaunir, le jardinier doit arroser.');};document.querySelectorAll('[data-ui]').forEach(bt=>bt.onclick=()=>{S.ui=bt.dataset.ui;applyUI();save();document.querySelectorAll('[data-ui]').forEach(o=>o.className='btn'+(o.dataset.ui===S.ui?'':' s'));toast(S.ui==='mob'?'📱 Mode mobile activé':S.ui==='pc'?'💻 Mode ordinateur activé':'🔄 Affichage automatique');});$('cn').onkeydown=e=>{if(e.key==='Enter')$('cnb').click();};$('pv').onclick=enterPnj;b.querySelectorAll('[data-e]').forEach(x=>x.onclick=()=>moveEntrance(+x.dataset.e));
     $('rs').onclick=()=>{if(confirm('Supprimer ce camping ? Cela supprime AUSSI sa sauvegarde en ligne, puis tu retournes au salon.')){if(window.CampingCloud){window.CampingCloud.resetSave();return;}try{localStorage.removeItem(SAVE);}catch(e){}location.reload();}};
   }
 }
@@ -6438,6 +6451,13 @@ function hedgeTick(dt,t){const H=HG();
 
 /* ---------- BOUCLE ---------- */
 const clock=new THREE.Clock();let lastDay=S.day,acc=0;
+/* --- résolution adaptative : garde le jeu fluide sur les gros campings --- */
+var _pr=Math.min(devicePixelRatio,2),_prMax=_pr,_prMin=Math.min(_prMax,1),_gN=0,_gS=0,_gGood=0,_gWarm=180;
+function perfGov(dt){if(document.hidden)return;if(_gWarm>0){_gWarm--;return;}_gS+=dt;
+  if(++_gN<90)return;var avg=_gS/_gN;_gN=0;_gS=0;
+  if(avg>1/28&&_pr>_prMin){_pr=Math.max(_prMin,_pr-0.25);_gGood=0;renderer.setPixelRatio(_pr);renderer.setSize(innerWidth,innerHeight);}
+  else if(avg<1/56&&_pr<_prMax){if(++_gGood>=3){_gGood=0;_pr=Math.min(_prMax,_pr+0.25);renderer.setPixelRatio(_pr);renderer.setSize(innerWidth,innerHeight);}}
+  else _gGood=0;}
 /* ================= TERRAIN : outils (pinceau), lacs, pompe, poissons, entreteneur ================= */
 const brush={mode:'dig',r:8,str:3};let painting=false,eMask=null,lastWaterT=0,strokeWarn=false,hudT=0,lakeUiT=0;const warned=new Set();
 const BMODES=[['dig','⛏️ Creuser','Creuse un trou (terre)'],['raise','⛰️ Monter','Fait une montagne'],['flat','🟰 Aplanir','Remet le sol à niveau'],['fill','💧 Remplir d’eau','Remplit un creux d’eau réaliste'],['drain','🚰 Vider l’eau','Enlève l’eau d’un lac']];
@@ -7487,7 +7507,7 @@ function openBottle(item){
 
 function animate(){
   requestAnimationFrame(animate);
-  const dt=Math.min(clock.getDelta(),.1);
+  const dt=Math.min(clock.getDelta(),.1);perfGov(dt);
   panKeys(dt);worldTick(dt);INS.tick(dt);extraTick(dt);pFxTick(dt);terrainTick(dt);if(spectate)cineTick(dt);
   if(S.speed>0){
     S.time+=dt*S.speed/4*(fxOn('time')?10:1);
@@ -7789,7 +7809,7 @@ return{
   acc+=dt;if(acc<.25)return;const rd=acc;acc=0;updClean();
   upd(rd,S.speed>0?rd*Math.min(S.speed,5)/4:0);
   if(cur){if($('insp').style.display!=='flex')off();else render();}},
- lobby(){try{save();}catch(e){}try{closeMod();}catch(e){}toast('💾 Partie sauvegardée');
+ lobby(){try{saveNow();}catch(e){}try{closeMod();}catch(e){}toast('💾 Partie sauvegardée');
   const C=window.CampingCloud;if(C&&typeof C.showLobby==='function'){try{C.showLobby();return;}catch(e){}}location.reload();}
 };})();
 
