@@ -425,6 +425,7 @@ body.cin #hud,body.cin #dock,body.cin #bar,body.cin #insp,body.cin #mod,body.cin
 .advc.lock{animation:advlock .5s ease}
 @keyframes advlock{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 .advc.missed{filter:grayscale(.85) brightness(.55);cursor:not-allowed}
+.advc.missed.calok{filter:none;cursor:pointer;box-shadow:0 0 12px #ef4444}
 .advc.future{cursor:not-allowed;filter:brightness(.93)}
 .advc.big .advdoor{background:linear-gradient(125deg,rgba(255,255,255,.5),rgba(255,255,255,0) 42%),radial-gradient(circle at 30% 25%,#fde047,#d97706 55%,#92400e 100%);border-color:#fff}
 .advc.big .advn{background:radial-gradient(circle at 35% 30%,#fff,#fde68a 55%,#d99a1c);font-size:24px}
@@ -6299,8 +6300,17 @@ const puddleMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,poly
  uniforms:{uTex:{value:reflRT.texture},uTM:{value:TM},uT:{value:0},uRain:{value:0},uSky:{value:new THREE.Color(0x87ceeb)}},
  vertexShader:'varying vec4 vU;varying vec2 vP;varying vec3 vW;uniform mat4 uTM;void main(){vP=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vU=uTM*w;gl_Position=projectionMatrix*viewMatrix*w;}',
  fragmentShader:'varying vec4 vU;varying vec2 vP;varying vec3 vW;uniform sampler2D uTex;uniform float uT,uRain;uniform vec3 uSky;void main(){float r=length(vP-.5)*2.;float a=1.-smoothstep(.7,1.,r);if(a<.01)discard;float rp=sin(r*38.-uT*7.+vW.x*3.+vW.z*5.);vec4 q=vU;q.xy+=rp*uRain*.005*q.w;vec3 c=texture2DProj(uTex,q).rgb;c=mix(c,uSky,.15)*vec3(.8,.88,.95);c+=uRain*pow(abs(rp),10.)*.1;gl_FragColor=vec4(c,a*.93);}'});
+/* forme irrégulière : contour déformé par des lobes, étirement aléatoire */
+function irrPuddle(r,i){
+  let q=(i+1)*7919;const R=()=>(q=(q*16807)%2147483647)/2147483647;
+  const g=new THREE.CircleGeometry(r,48),ps=g.attributes.position;
+  const a2=.12+R()*.16,a3=.1+R()*.14,a5=.05+R()*.08,a7=.03+R()*.05,p2=R()*6.283,p3=R()*6.283,p5=R()*6.283,p7=R()*6.283,sx=1+R()*.35,sy=.65+R()*.3;
+  for(let k=0;k<ps.count;k++){const x=ps.getX(k),y=ps.getY(k),an=Math.atan2(y,x);
+    const f=1+a2*Math.sin(2*an+p2)+a3*Math.sin(3*an+p3)+a5*Math.sin(5*an+p5)+a7*Math.sin(7*an+p7);
+    ps.setXY(k,x*f*sx,y*f*sy);}
+  ps.needsUpdate=true;g.rotateX(-Math.PI/2);return g;}
 const puddleG=new THREE.Group();scene.add(puddleG);let pAcc=0;
-{let sd=11;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<48;i++){const r=1.4+rn()*3,m=new THREE.Mesh(new THREE.CircleGeometry(r,24).rotateX(-Math.PI/2),puddleMat);m.position.set((rn()-.5)*270,.09,rn()*280);m.userData={th:rn()*.75,ok:false,r:r};m.visible=false;puddleG.add(m);puddles.push(m);}}
+{let sd=11;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<48;i++){const r=1.4+rn()*3,m=new THREE.Mesh(irrPuddle(r,i),puddleMat);m.position.set((rn()-.5)*270,.09,rn()*280);m.rotation.y=(i*2.399)%6.283;m.userData={th:rn()*.75,ok:false,r:r*1.3};m.visible=false;puddleG.add(m);puddles.push(m);}}
 function puddlesTick(dt){pAcc+=dt;const chk=pAcc>1;if(chk)pAcc=0;puddleMat.uniforms.uT.value=clock.elapsedTime;puddleMat.uniforms.uRain.value=rain;
  puddles.forEach(p=>{const u=p.userData;if(chk)u.ok=!!ownedAt(p.position.x,p.position.z)&&!S.buildings.some(b=>{const r=rectOf(b);return p.position.x>r.x0-u.r*.6&&p.position.x<r.x1+u.r*.6&&p.position.z>r.z0-u.r*.6&&p.position.z<r.z1+u.r*.6;});
   const k=Math.max(0,Math.min(1,(wet-u.th)*3.5));p.scale.set(k,1,k);p.visible=k>.03&&u.ok;});}
@@ -7039,13 +7049,14 @@ function uwTick(dt,t,dayF){
 
 const G=id=>document.getElementById(id);
 /* ================= BOÎTE AUX LETTRES : modèle 3D, codes, objets, potions ================= */
-const FXK={money:'X2 Argent',speed:'X2 Vitesse de recherche',boost:'X2 Boost',time:'X10 Vitesse de temps',price:'X2 Tarif'};
-const FXC={money:'#facc15',speed:'#60a5fa',boost:'#f472b6',time:'#a78bfa',price:'#34d399'};
+const FXK={money:'X2 Argent',speed:'X2 Vitesse de recherche',boost:'X2 Boost',time:'X10 Vitesse de temps',price:'X2 Tarif',cal:'Calendrier'};
+const FXC={money:'#facc15',speed:'#60a5fa',boost:'#f472b6',time:'#a78bfa',price:'#34d399',cal:'#ef4444'};
+const FXD={money:'Tout l’argent que tu gagnes est doublé pendant la durée du boost.',speed:'Les recherches avancent 2 fois plus vite pendant la durée du boost.',boost:'Les vacanciers et le personnel se déplacent et travaillent 2 fois plus vite pendant la durée du boost.',time:'Le temps du jeu s’écoule 10 fois plus vite pendant la durée du boost.',price:'Le tarif de tous tes logements est doublé pendant la durée du boost : chaque client te rapporte 2 fois plus.',cal:'Quand tu le casses, il te donne 1 charge : tu peux alors ouvrir UNE case manquée du Calendrier de l’Avent (un jour déjà passé). Impossible d’ouvrir une case en avance. 1 boost = 1 case manquée.'};
 // codes (en majuscules) : chaque code ne s'utilise qu'une fois
 const CODES={NOEL:{k:'speed',m:5},ARGENT:{k:'money',m:30},BOOST5:{k:'boost',m:5},BOOST30:{k:'boost',m:30},TEMPS10:{k:'time',m:10},TEMPS30:{k:'time',m:30}};
 const FXKEYS=['money','speed','boost','time','price'];
 function fxOn(k){return !!(S.fx&&S.fx[k]>0);}
-function fxInit(){S.fx=S.fx||{};['money','speed','boost','time','price'].forEach(k=>{S.fx[k]=S.fx[k]||0;});S.inv=S.inv||[];S.codesUsed=S.codesUsed||[];S.hist=S.hist||[];S.adv=S.adv||{y:0,o:[]};}
+function fxInit(){S.fx=S.fx||{};['money','speed','boost','time','price'].forEach(k=>{S.fx[k]=S.fx[k]||0;});S.calCh=S.calCh||0;S.inv=S.inv||[];S.codesUsed=S.codesUsed||[];S.hist=S.hist||[];S.adv=S.adv||{y:0,o:[]};}
 function fmtT(sec){sec=Math.max(0,Math.ceil(sec||0));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
 function fxTick(dt){
   if(!S.fx)return;let done=false;
@@ -7054,6 +7065,7 @@ function fxTick(dt){
 }
 let _fxCss=0;
 function fxCss(){if(_fxCss)return;_fxCss=1;const st=document.createElement('style');st.textContent=
+  '.fxq{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #94a3b8;background:transparent;color:#cbd5e1;font-weight:900;font-size:13px;line-height:1;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}.fxq:hover{background:#334155;color:#fff}.fxinfo{margin:-4px 0 8px;padding:8px 10px;font-size:12.5px;background:rgba(148,163,184,.12);border-radius:8px;color:var(--tx,#e2e8f0)}'+
   '.fxb{position:absolute;top:-9px;right:-9px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;border:2px solid #0f172a;z-index:2;pointer-events:none;animation:fxp 1.4s ease-in-out infinite}'+
   '@keyframes fxp{50%{transform:scale(1.18)}}'+
   '#botov{position:fixed;inset:0;z-index:95;background:transparent;font-family:inherit}'+
@@ -7162,8 +7174,14 @@ function openMail(tab){
       m.style.color='#f87171';
       if(c==='SAPIN'){const first=!S.sapin;S.sapin=true;save();play(1318,.15);setTimeout(()=>play(1568,.2),130);toast(first?'🎄 Code SAPIN activé ! Grand sapin de Noël débloqué (1 800 €) : posez-le puis raccordez-le à l’électricité':'🎄 Placement d’un grand sapin de Noël');closeMod();startPlacement(def('xmastree'));return;}
       if(c==='PATINOIRE'){const first=!S.patin;S.patin=true;save();play(1318,.15);setTimeout(()=>play(1568,.2),130);toast(first?'⛸️ Code PATINOIRE activé ! Patinoire débloquée (48 000 €) : posez-la près d’un chemin puis raccordez-la à l’eau (citerne) et à l’électricité':'⛸️ Placement d’une patinoire');closeMod();startPlacement(def('rink'));return;}
+      if(c==='2026'){if(S.codesUsed.includes(c)){m.textContent='Ce code a déjà été utilisé.';return;}
+        S.codesUsed.push(c);S.money+=50000;for(let i=0;i<3;i++)S.inv.push({id:Date.now()+'-p'+i+'-'+Math.random().toString(36).slice(2,7),k:'price',m:10});
+        save();try{refreshHUD();}catch(e){}play(1318,.15);setTimeout(()=>play(1568,.2),130);toast('🎉 Code 2026 : +50 000 € et 3 boosts X2 Tarif (10 min) !');openMail('objet');return;}
+      if(c==='SECRET'){if(S.codesUsed.includes(c)){m.textContent='Ce code a déjà été utilisé.';return;}
+        S.codesUsed.push(c);for(let i=0;i<2;i++)S.inv.push({id:Date.now()+'-c'+i+'-'+Math.random().toString(36).slice(2,7),k:'cal',m:1});
+        save();play(1318,.15);setTimeout(()=>play(1568,.2),130);toast('🤫 Code SECRET : 2 boosts Calendrier reçus !');openMail('objet');return;}
       if(c==='DECEMBRE'){if(S.codesUsed.includes(c)){m.textContent='Ce code a déjà été utilisé.';return;}
-        S.codesUsed.push(c);FXKEYS.forEach(k=>S.inv.push({id:Date.now()+'-'+k+'-'+Math.random().toString(36).slice(2,7),k:k,m:10}));
+        S.codesUsed.push(c);['money','speed','boost','time','price'].forEach(k=>S.inv.push({id:Date.now()+'-'+k+'-'+Math.random().toString(36).slice(2,7),k:k,m:10}));
         save();play(1318,.15);setTimeout(()=>play(1568,.2),130);toast('🎄 Code DECEMBRE : 1 boost de chaque reçu (10 min) !');openMail('objet');return;}
       if(!d){m.textContent='Code inconnu.';return;}
       if(S.codesUsed.includes(c)){m.textContent='Ce code a déjà été utilisé.';return;}
@@ -7174,6 +7192,7 @@ function openMail(tab){
     inp.value='';
   }
   if(MTAB==='objet'){
+    b.querySelectorAll('[data-info]').forEach(x=>x.onclick=()=>{const n=x.closest('.card').nextElementSibling;if(n&&n.classList.contains('fxinfo'))n.style.display=n.style.display==='none'?'block':'none';});
     b.querySelectorAll('[data-use]').forEach(x=>x.onclick=()=>{const it=S.inv.find(i=>i.id===x.dataset.use);if(it)openBottle(it);});
     b.querySelectorAll('[data-patin]').forEach(x=>x.onclick=()=>{closeMod();startPlacement(def('rink'));});
     b.querySelectorAll('[data-sapin]').forEach(x=>x.onclick=()=>{closeMod();startPlacement(def('xmastree'));});
@@ -7226,8 +7245,11 @@ function mailCode(){
     '<button class="btn" id="mcok">Valider</button><div id="mcmsg"></div></div>';
 }
 function mailObj(){
-  const act=FXKEYS.filter(k=>fxOn(k)).map(k=>'<div class="card" style="border-left:4px solid '+FXC[k]+';display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:'+FXC[k]+'">'+FXK[k]+'</b><span style="white-space:nowrap">⏱ <span data-fxt="'+k+'">'+fmtT(S.fx[k])+'</span></span></div>').join('')||'<div style="color:var(--mu)">Aucun boost actif.</div>';
-  const items=S.inv.map(it=>'<div class="card" style="display:flex;gap:10px;align-items:center"><div style="flex:none;line-height:0">'+potionSvg(it.k,46)+'</div><div style="flex:1"><b style="color:'+FXC[it.k]+'">'+FXK[it.k]+'</b><div style="font-size:12px;color:var(--mu)">Durée : '+it.m+' min • utilisable 1 fois</div></div><button class="btn" data-use="'+it.id+'">Utiliser</button></div>').join('')||
+  const qb=k=>'<button class="fxq" data-info="'+k+'" title="C’est quoi ce boost ?">?</button>',inf=k=>'<div class="fxinfo" style="display:none;border-left:4px solid '+FXC[k]+'">'+FXD[k]+'</div>';
+  let act=FXKEYS.filter(k=>fxOn(k)).map(k=>'<div class="card" style="border-left:4px solid '+FXC[k]+';display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:'+FXC[k]+';flex:1">'+FXK[k]+'</b><span style="white-space:nowrap">⏱ <span data-fxt="'+k+'">'+fmtT(S.fx[k])+'</span></span>'+qb(k)+'</div>'+inf(k)).join('');
+  if(S.calCh>0)act+='<div class="card" style="border-left:4px solid '+FXC.cal+';display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:'+FXC.cal+';flex:1">'+FXK.cal+'</b><span style="white-space:nowrap">🎟️ '+S.calCh+' case'+(S.calCh>1?'s':'')+' manquée'+(S.calCh>1?'s':'')+'</span>'+qb('cal')+'</div>'+inf('cal');
+  if(!act)act='<div style="color:var(--mu)">Aucun boost actif.</div>';
+  const items=S.inv.map(it=>'<div class="card" style="display:flex;gap:10px;align-items:center"><div style="flex:none;line-height:0">'+potionSvg(it.k,46)+'</div><div style="flex:1"><b style="color:'+FXC[it.k]+'">'+FXK[it.k]+'</b><div style="font-size:12px;color:var(--mu)">'+(it.k==='cal'?'Ouvre 1 case manquée du Calendrier':'Durée : '+it.m+' min')+' • utilisable 1 fois</div></div>'+qb(it.k)+'<button class="btn" data-use="'+it.id+'">Utiliser</button></div>'+inf(it.k)).join('')||
     '<div style="color:var(--mu)">Aucun objet. Entrez un code dans l’onglet Code.</div>';
   const sap=S.sapin?'<div class="card" style="display:flex;gap:10px;align-items:center"><div style="font-size:40px;line-height:1">🎄</div><div style="flex:1"><b style="color:#4ade80">Grand sapin de Noël</b><div style="font-size:12px;color:var(--mu)">Débloqué • 1 800 € • à raccorder à l’électricité</div></div><button class="btn" data-sapin="1">Placer</button></div>':'';
   return '<b>Actifs</b>'+act+'<b style="display:block;margin-top:12px">Mes objets</b>'+items+sap+(S.patin?'<div class="card" style="display:flex;gap:10px;align-items:center"><div style="font-size:40px;line-height:1">⛸️</div><div style="flex:1"><b style="color:#38bdf8">Patinoire</b><div style="font-size:12px;color:var(--mu)">Débloquée • 48 000 € • à raccorder à l’électricité</div></div><button class="btn" data-patin="1">Placer</button></div>':'');
@@ -7316,9 +7338,9 @@ function mailAvent(){
     let lab='';
     if(st==='open')lab='✅ '+(r.$&&r.b?'Jackpot':r.$?(r.$>=1e6?'1 M€':Math.round(r.$/1000)+'K €'):r.b.length+' boost'+(r.b.length>1?'s':''));
     else if(st==='today')lab='🎁 OUVRIR';
-    else if(st==='missed')lab='🔒 Manquée';
+    else if(st==='missed')lab=S.calCh>0?'📅 Rattraper':'🔒 Manquée';
     else lab='🔒 '+(dec?(n-now.d===1?'demain':'J-'+(n-now.d)):'déc.');
-    cells+='<div class="advc '+st+(n===24?' big':'')+(just===n?' pre':'')+'" data-adv="'+n+'">'+
+    cells+='<div class="advc '+st+(st==='missed'&&S.calCh>0?' calok':'')+(n===24?' big':'')+(just===n?' pre':'')+'" data-adv="'+n+'">'+
       '<div class="advbox">'+(st==='open'?'<div class="advin">'+advInIcon(r)+'</div>':'')+'</div>'+
       '<div class="advdoor"><i class="advshine"></i><span class="advn">'+(n===24?'⭐':n)+'</span></div>'+
       (st==='today'||st==='future'?'<span class="advbow">🎀</span>':'')+
@@ -7368,7 +7390,9 @@ function advOpen(n,el){
   if(!S.adv||S.adv.y!==now.y){S.adv={y:now.y,o:[]};}
   const st=advState(n,now);
   if(st==='open'){toast('✅ Case '+n+' déjà ouverte.');return;}
-  if(st==='missed'){advLock(el);toast('🔒 Trop tard : la case '+n+' ne pouvait s’ouvrir que le '+n+' décembre.');play(220,.15);return;}
+  if(st==='missed'){
+    if(!(S.calCh>0)){advLock(el);toast('🔒 Case manquée : utilise un boost Calendrier (onglet Objets) pour l’ouvrir.');play(220,.15);return;}
+    S.calCh--;}
   if(st==='future'){advLock(el);toast('🔒 La case '+n+' s’ouvrira le '+n+' décembre.');play(220,.15);return;}
   const r=ADV[n];
   if(r.$){S.money+=r.$;}
@@ -7420,7 +7444,7 @@ function openBottle(item){
   const base=FXC[item.k]||'#f472b6',cB=bShade(base,.06),cF=bShade(base,-.17),cD=bShade(base,-.45),cL=bShade(base,.55);
   const ov=document.createElement('div');ov.id='botov';
   ov.innerHTML='<canvas id="botc"></canvas>'+
-    '<div class="bhd"><b style="color:'+base+'">'+FXK[item.k]+'</b><span>⏱ '+item.m+' min</span></div>'+
+    '<div class="bhd"><b style="color:'+base+'">'+FXK[item.k]+'</b><span>'+(item.k==='cal'?'🎟️ 1 case manquée':'⏱ '+item.m+' min')+'</span></div>'+
     '<div class="bft"><div id="bothint">Tapez la fiole pour fissurer le verre (5 coups)</div><button class="btn r" id="botcan">Annuler</button></div>';
   document.body.appendChild(ov);
   const cv=ov.querySelector('#botc'),cx=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);
@@ -7597,8 +7621,9 @@ function openBottle(item){
   };
   const activate=()=>{
     S.inv=S.inv.filter(i=>i.id!==item.id);
-    S.fx[item.k]=(S.fx[item.k]||0)+item.m*60;
-    save();toast('🧪 '+FXK[item.k]+' activé pour '+item.m+' min !');
+    if(item.k==='cal'){S.calCh=(S.calCh||0)+1;save();toast('📅 Calendrier activé : ouvre 1 case manquée dans le Calendrier de l’Avent !');}
+    else{S.fx[item.k]=(S.fx[item.k]||0)+item.m*60;
+    save();toast('🧪 '+FXK[item.k]+' activé pour '+item.m+' min !');}
     closeBottle();fxBadges();
     if(G('mod').style.display!=='none'&&MTAB==='objet')openMail('objet');
   };
