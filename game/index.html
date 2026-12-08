@@ -704,10 +704,12 @@ var SHOWS=['DJ Set Électro','Concert Rock','Soirée Disco','Karaoké géant','S
 var ANIMS=[],ACTST=null,STB=null,STBY=0,STM=null,STPREV=null;
 /* ---------- horaires des spectacles ---------- */
 function showHour(b,wd){const h=b&&b.hours&&b.hours[wd];return h>=16&&h<=23?h:20;}
+function showDur(b,wd){const d=b&&b.durs&&b.durs[wd];return d>=.5&&d<=8?d:4;}
+function fmtDur(v){const H=Math.floor(v),m=Math.round((v-H)*60);return H?(H+' h'+(m?' '+m:'')):m+' min';}
 function fmtH(h){const H=Math.floor(h),m=Math.round((h-H)*60);return H+' h'+(m?' '+(m<10?'0':'')+m:'');}
 // phase : 'off' (rien), 'pre' (le public se met en route), 'wait' (45 min avant : tout le monde est devant), 'live'
 function showState(b){const o={si:-1,ph:'off',start:20,end:24};if(!b||!S||!(S.staff.anim>0))return o;const wd=(S.wd||0)%7,i=(b.sched||[])[wd];if(!(i>=0))return o;
-  o.si=i;o.start=showHour(b,wd);o.end=Math.min(24,o.start+4);const t=S.time;
+  o.si=i;o.start=showHour(b,wd);o.end=Math.min(24,o.start+showDur(b,wd));const t=S.time;
   if(t>=o.start&&t<o.end)o.ph='live';else if(t>=o.start-.75&&t<o.start)o.ph='wait';else if(t>=o.start-2.5&&t<o.start-.75)o.ph='pre';return o;}
 function stageOn(b){const s=showState(b);return s.ph==='live'?s.si:-1;}
 var STI=['🎧','🎸','🪩','🎤','🎩','💃','🌴','🎵','📼','🔥','🔔','🌿','🪕','🎷','😂','🫧','🕺','🏠','🎙️','🎻'];
@@ -923,7 +925,7 @@ function mkStage(bb){
   g.add(box(30,1.2,20,0x1f1d36,0,.6,0),box(26,10,.8,K,0,6.2,-9),box(30,.9,14,0x25233f,0,12.6,-2.5),box(32,.4,15,0x15132a,0,13.3,-2.5));
   const edge=new THREE.Mesh(new THREE.BoxGeometry(30,.14,.14),edgeM);edge.position.set(0,1.27,10);g.add(fx(edge));
   // écrans : fond beige, programme au centre, nom du camping sur les côtés
-  const scr=(w,h,x,y,z,ry,m)=>{const p=new THREE.Group();p.position.set(x,y,z);p.rotation.y=ry||0;const s=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);s.position.z=.06;p.add(s,box(w+.5,.3,.2,K,0,h/2+.1,0),box(w+.5,.3,.2,K,0,-h/2-.1,0),box(.3,h,.2,K,-w/2-.1,0,0),box(.3,h,.2,K,w/2+.1,0,0));g.add(p);return p;};
+  const scr=(w,h,x,y,z,ry,m)=>{const p=new THREE.Group();p.position.set(x,y,z);p.rotation.y=ry||0;const s=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);s.position.z=.06;const bk=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({color:0x2b2942,roughness:.55,metalness:.35}));bk.rotation.y=Math.PI;bk.position.z=-.06;const bk2=new THREE.Mesh(new THREE.PlaneGeometry(w*.7,h*.7),new THREE.MeshStandardMaterial({color:0x3a3858,roughness:.6,metalness:.3}));bk2.rotation.y=Math.PI;bk2.position.z=-.065;p.add(s,bk,bk2,box(w+.5,.3,.2,K,0,h/2+.1,0),box(w+.5,.3,.2,K,0,-h/2-.1,0),box(.3,h,.2,K,-w/2-.1,0,0),box(.3,h,.2,K,w/2+.1,0,0));g.add(p);return p;};
   scr(22,9.6,0,6.4,-8.6,0,A.m);
   [-1,1].forEach(s=>{const p=scr(4.6,11,s*17.6,7,2.5,-s*.45,B.m);p.add(box(.5,5.4,.5,0x3b3b4f,0,-8.2,-.3));});
   // enceintes : sub empilés + line-array suspendus
@@ -1533,7 +1535,7 @@ function _adStar(x,cx,cy,R,on){x.beginPath();for(let i=0;i<10;i++){const a=-Math
 function adDraw(sl){const x=AD.cv.getContext('2d'),o=AD.ov.getContext('2d');x.textBaseline='middle';o.clearRect(0,0,1024,576);
   if(sl===0){const st=S.buildings.find(b=>b.t==='stage');_adBg(x,'#1e1b4b','#0f172a');_adHead(x,'🎤  PROGRAMME DE LA SEMAINE  🎤','#b4532a');
     if(!st){x.fillStyle='#fde68a';x.font='bold 40px sans-serif';x.textAlign='center';x.fillText('Construisez une scène de concert',512,250);x.fillText('pour afficher vos spectacles !',512,310);}
-    else for(let d=0;d<7;d++){const y=92+d*68,on=d===(S.wd||0)%7,i=(st.sched||[])[d];x.fillStyle=on?'#f59e0b':'rgba(255,255,255,.08)';x.fillRect(30,y,964,58);x.textAlign='left';x.fillStyle=on?'#1f1300':'#fde68a';x.font='bold 30px sans-serif';x.fillText(DAYN[d],50,y+30);x.fillStyle=on?'#1f1300':'#fff';x.font=(on?'bold ':'')+'30px sans-serif';x.fillText(i>=0?STI[i]+'  '+SHOWS[i]:'😴  Jour de repos',250,y+30);x.textAlign='right';x.fillText(i>=0?fmtH(showHour(st,d)):'—',974,y+30);}}
+    else for(let d=0;d<7;d++){const y=92+d*68,on=d===(S.wd||0)%7,i=(st.sched||[])[d];x.fillStyle=on?'#f59e0b':'rgba(255,255,255,.08)';x.fillRect(30,y,964,58);x.textAlign='left';x.fillStyle=on?'#1f1300':'#fde68a';x.font='bold 30px sans-serif';x.fillText(DAYN[d],50,y+30);x.fillStyle=on?'#1f1300':'#fff';x.font=(on?'bold ':'')+'30px sans-serif';x.fillText(i>=0?STI[i]+'  '+SHOWS[i]:'😴  Jour de repos',250,y+30);x.textAlign='right';x.fillText(i>=0?fmtH(showHour(st,d))+' → '+fmtH(Math.min(24,showHour(st,d)+showDur(st,d))):'—',974,y+30);}}
   else if(sl===1){const b=AD.cb;if(!b)return;const d=def(b.t);o.fillStyle='rgba(15,23,42,.78)';o.fillRect(0,0,420,64);o.fillRect(0,496,1024,80);o.fillStyle='#fde047';o.font='bold 28px sans-serif';o.textAlign='left';o.textBaseline='middle';o.fillText('À FAIRE AU CAMPING',20,33);
     o.fillStyle='#fff';o.font='bold 44px Georgia,serif';o.fillText(d.i+'  '+d.n.replace(/\s*[(★].*$/,''),30,536);o.fillStyle='#ef4444';o.beginPath();o.arc(960,36,10,0,7);o.fill();o.fillStyle='#fff';o.font='bold 22px sans-serif';o.textAlign='right';o.fillText('VUE AÉRIENNE',940,36);AD.otx.needsUpdate=true;}
   else if(sl===2){const nm=((S.name||'').trim()||'Camping'),n=starLevel();_adBg(x,'#fbe7c6','#f3dca0');x.save();x.translate(512-40,170);x.scale(1.25,1.25);x.strokeStyle='#111';x.lineWidth=11;x.lineJoin=x.lineCap='round';
@@ -4570,25 +4572,40 @@ addEventListener('pointermove',e=>{
 });
 cvs.addEventListener('wheel',e=>{radius=Math.max(pnj?3:radMin(),Math.min(pnj?20:320,radius+e.deltaY*.08));updCam();},{passive:true});
 cvs.addEventListener('contextmenu',e=>{e.preventDefault();if(mobUI)return;if(placing||pathMode||linkMode)cancelPlacement();});
-const keys={};
+const keys={},kc={};let shiftT=0,flyHint=false;
 addEventListener('keydown',e=>{
   if(spectate||(e.target&&e.target.tagName==='INPUT'))return;
-  keys[e.key.toLowerCase()]=true;
+  keys[e.key.toLowerCase()]=true;kc[e.code]=true;
   if(e.key==='Escape'){if(pnj)exitPnj();else if(placing||pathMode||linkMode||brushOn||fishMode!==null)cancelPlacement();else closeMod();}if(e.key==='Enter'&&pathMode)finishPath(false);
   if(e.key.toLowerCase()==='r')rotatePlacement();if(e.key.toLowerCase()==='n')toggleNet();if(e.key.toLowerCase()==='g')toggleGrid();
 });
-addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;kc[e.code]=false;});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;for(const k in kc)kc[k]=false;shiftT=0;});
+/* caméra libre (comme Roblox Studio) : Z/W avancer • S reculer • Q/A gauche • D droite • E monter • A(AZERTY)/Q(QWERTY) descendre • Maj maintenu = de plus en plus vite
+   (touches physiques : sur AZERTY ça donne Z Q S D pour se déplacer, E monter, A descendre) */
 function panKeys(dt){
-  if(pnj||drop||spectate)return;let fx=0,fz=0;
-  if(keys['arrowup']||keys['z']||keys['w'])fz-=1;
-  if(keys['arrowdown']||keys['s'])fz+=1;
-  if(keys['arrowleft']||keys['q']||keys['a'])fx-=1;
-  if(keys['arrowright']||keys['d'])fx+=1;
-  if(!fx&&!fz)return;
-  const sp=radius*.8*dt;
-  target.x+=(Math.cos(theta)*fx+Math.sin(theta)*fz)*sp;
-  target.z+=(-Math.sin(theta)*fx+Math.cos(theta)*fz)*sp;
+  if(pnj||drop||spectate)return;
+  const sh=!!(kc.ShiftLeft||kc.ShiftRight);
+  let f=0,r=0,u=0;
+  if(kc.KeyW||keys['arrowup'])f+=1;if(kc.KeyS||keys['arrowdown'])f-=1;
+  if(kc.KeyD||keys['arrowright'])r+=1;if(kc.KeyA||keys['arrowleft'])r-=1;
+  if(kc.KeyE)u+=1;if(kc.KeyQ)u-=1;
+  if(!f&&!r&&!u){if(!sh)shiftT=0;return;}
+  if(!flyHint){flyHint=true;toast('🎥 Caméra libre : Z Q S D se déplacer • E monter • A descendre • Maj maintenu = accélérer');}
+  shiftT=sh?shiftT+dt:0;
+  const mult=1+Math.min(shiftT,2.5)*3.6;                 // jusqu'à ×10 en restant appuyé sur Maj
+  const sp=(14+radius*.25)*mult*dt;
+  // on avance dans le sens du regard : on pique vers le sol quand la caméra est inclinée (en vue de dessus, Z/S restent à plat)
+  const sn=Math.max(.2,Math.sin(phi)),tilt=Math.max(0,Math.min(1,(phi-.7)/.5)),vy=Math.max(-1,Math.min(1,-Math.cos(phi)/sn))*.9*tilt,oldY=target.y;
+  const hx=-Math.sin(theta),hz=-Math.cos(theta),rx=Math.cos(theta),rz=-Math.sin(theta);
+  target.x+=(hx*f+rx*r)*sp;target.z+=(hz*f+rz*r)*sp;target.y+=(vy*f+u)*sp;
   target.x=Math.max(-150,Math.min(150,target.x));target.z=Math.max(-80,Math.min(340,target.z));
+  // la caméra peut descendre jusqu'au sol… et même sous l'eau d'un lac / d'une piscine (le sol du fond l'arrête)
+  const kH=radius*Math.cos(phi),cX=target.x+radius*Math.sin(phi)*Math.sin(theta),cZ=target.z+radius*Math.sin(phi)*Math.cos(theta),cL=waterLevelAt(cX,cZ),
+        maxY=Math.max(320-kH,oldY);let mnC=heightAt(cX,cZ)+(isNaN(cL)?.55:.35);
+  try{for(const B of basinList())if(inBasin(B,cX,0,cZ,-.05))mnC=Math.min(mnC,B.m.position.y+.12);}catch(e){}
+  const minY=mnC-kH;
+  target.y=Math.max(minY,Math.min(maxY,target.y));
   updCam();
 }
 
@@ -7776,19 +7793,24 @@ return{
   const C=window.CampingCloud;if(C&&typeof C.showLobby==='function'){try{C.showLobby();return;}catch(e){}}location.reload();}
 };})();
 
-function openStageUI(b){b.sched=b.sched||[-1,0,1,3,5,7,19];b.hours=b.hours||[20,20,20,20,20,20,20];let o=document.getElementById('stg');if(o)o.remove();o=document.createElement('div');o.id='stg';
+function openStageUI(b){b.sched=b.sched||[-1,0,1,3,5,7,19];b.hours=b.hours||[20,20,20,20,20,20,20];b.durs=b.durs||[4,4,4,4,4,4,4];let o=document.getElementById('stg');if(o)o.remove();o=document.createElement('div');o.id='stg';
   o.style.cssText='position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)';
   const opts=i=>'<option value="-1"'+(i<0?' selected':'')+'>😴 Jour de repos</option>'+SHOWS.map((s,k)=>'<option value="'+k+'"'+(k===i?' selected':'')+'>'+(k+1)+'. '+s+'</option>').join('');
   const hrs=h=>{let r='';for(let v=16;v<=23;v+=.5)r+='<option value="'+v+'"'+(v===h?' selected':'')+'>'+fmtH(v)+'</option>';return r;};
+  const durs=v=>{let r='';for(let d=.5;d<=6;d+=.5)r+='<option value="'+d+'"'+(d===v?' selected':'')+'>⏱ '+fmtDur(d)+'</option>';return r;};
   const css='padding:6px;border-radius:8px';
-  o.innerHTML='<div class="card" style="width:500px;max-width:94vw;max-height:88vh;overflow:auto;padding:16px;gap:10px;background:#fffdf5;color:#3a2f1a"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">🎤 Programme de la scène (répété chaque semaine)</b><button class="xx" id="stx">✕</button></div>'
+  o.innerHTML='<div class="card" style="width:620px;max-width:94vw;max-height:88vh;overflow:auto;padding:16px;gap:10px;background:#fffdf5;color:#3a2f1a"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">🎤 Programme de la scène (répété chaque semaine)</b><button class="xx" id="stx">✕</button></div>'
    +(S.staff.anim>0?'<div class="chip">✅ Animateur en poste : le public arrive 45 min avant le début</div>':'<div class="chip w">⚠️ Embauchez un Animateur (👔 Personnel) pour lancer les spectacles</div>')
    +'<div style="display:flex;gap:8px;align-items:center"><b style="flex:1">🕗 Même heure tous les jours</b><select id="stall" style="'+css+'"><option value="">Choisir…</option>'+hrs(-1)+'</select></div>'
-   +DAYN.map((d,i)=>'<div style="display:flex;gap:6px;align-items:center"><b style="width:70px;font-size:13px">'+d+'</b><select data-d="'+i+'" style="flex:1;min-width:0;'+css+'">'+opts(b.sched[i])+'</select><select data-h="'+i+'" aria-label="Heure du '+d+'" style="'+css+'">'+hrs(showHour(b,i))+'</select></div>').join('')
+   +'<div style="display:flex;gap:8px;align-items:center"><b style="flex:1">⏱ Même durée tous les jours</b><select id="stdall" style="'+css+'"><option value="">Choisir…</option>'+durs(-1)+'</select></div>'
+   +'<div style="font-size:11.5px;color:#9a8264;font-weight:700">Heure de début puis durée du spectacle. Un spectacle se termine au plus tard à minuit.</div>'
+   +DAYN.map((d,i)=>'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="width:70px;font-size:13px">'+d+'</b><select data-d="'+i+'" style="flex:1;min-width:0;'+css+'">'+opts(b.sched[i])+'</select><select data-h="'+i+'" aria-label="Heure du '+d+'" style="'+css+'">'+hrs(showHour(b,i))+'</select><select data-u="'+i+'" aria-label="Durée du '+d+'" style="'+css+'">'+durs(showDur(b,i))+'</select></div>').join('')
    +'<button class="btn s" id="sti">🔧 Déplacer / vendre la scène</button></div>';
   document.body.appendChild(o);o.onclick=e=>{if(e.target===o||e.target.id==='stx')o.remove();};
   o.querySelectorAll('select[data-d]').forEach(s=>s.onchange=()=>{b.sched[+s.dataset.d]=+s.value;save();play(700,.08);});
   o.querySelectorAll('select[data-h]').forEach(s=>s.onchange=()=>{b.hours[+s.dataset.h]=+s.value;save();play(700,.08);});
+  o.querySelectorAll('select[data-u]').forEach(s=>s.onchange=()=>{b.durs[+s.dataset.u]=+s.value;save();play(700,.08);});
+  o.querySelector('#stdall').onchange=e=>{if(!e.target.value)return;const v=+e.target.value;b.durs=b.durs.map(()=>v);o.querySelectorAll('select[data-u]').forEach(s=>s.value=String(v));save();play(900,.08);toast('⏱ Spectacles de '+fmtDur(v)+' tous les jours');};
   o.querySelector('#stall').onchange=e=>{if(!e.target.value)return;const v=+e.target.value;b.hours=b.hours.map(()=>v);o.querySelectorAll('select[data-h]').forEach(s=>s.value=String(v));save();play(900,.08);toast('🕗 Spectacles à '+fmtH(v)+' tous les jours');};
   o.querySelector('#sti').onclick=()=>{o.remove();STBY=1;openInsp(b);STBY=0;};}
 function animSync(){const n=S.staff.anim||0;while(ANIMS.length<n){const m=mkHuman(0xd946ef,'anim');m.position.set(EX-4+Math.random()*4,0,-17);scene.add(m);ANIMS.push({m:m});}while(ANIMS.length>n)scene.remove(ANIMS.pop().m);}
