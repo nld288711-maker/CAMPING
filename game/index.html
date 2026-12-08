@@ -4357,8 +4357,7 @@ function mkAqua(){
   const wn2=T.wn.clone();wn2.needsUpdate=true;wn2.repeat.set(.16,.16);const wm2=T.waterM.clone();wm2.normalMap=wn2;wm2.color.set(0xbff4ff);wm2.opacity=.2;
   const wt=new THREE.Mesh(new THREE.ShapeGeometry(aqShape(P)).rotateX(-Math.PI/2),wm);wt.position.y=WY;wt.renderOrder=2;noSh(wt);g.add(wt);
   const wt2=new THREE.Mesh(wt.geometry,wm2);wt2.position.y=WY+.012;wt2.renderOrder=3;noSh(wt2);g.add(wt2);
-  // bassins à fontaines (fond, grands) + spa
-  [[-8,-12.9],[1.2,-13],].forEach(q=>{aqPond(g,q[0],q[1],3.7,wm,.72);g.add(cyl(.45,.6,1.1,0xe9dcc4,q[0],GY+1,q[1],14),cyl(1.5,.7,.32,0xf1e7d4,q[0],GY+1.6,q[1],22),cyl(.8,.9,.3,0xf1e7d4,q[0],GY+.45,q[1]+0,16));});
+  // spa
   aqPond(g,19,11,2.3,wm);for(let i=0;i<10;i++)g.add(cyl(.12,.12,.12,0xdbe9ee,19+Math.cos(i*.628)*1.5,GY+.6,11+Math.sin(i*.628)*1.5,6));
   // îlot central
   const is=cyl(1,1.05,.6,0xeadab9,3,.3,.5,30);is.scale.set(6.2,1,3.9);const gr=cyl(1,1,.1,0x4cb04c,3,.62,.5,30);gr.scale.set(5.5,1,3.3);g.add(is,gr);
@@ -4402,7 +4401,7 @@ function mkAqua(){
   [[-12,9],[16,9.2],[-22,11],[22,9]].forEach(q=>{top.add(cyl(.07,.09,2.3,0x3b2a1a,q[0],1.15,q[1],6),box(.34,.5,.34,0x3b2a1a,q[0],2.5,q[1]),new THREE.Mesh(new THREE.BoxGeometry(.28,.42,.28),new THREE.MeshBasicMaterial({color:0xffd27a})).translateX(q[0]).translateY(2.5).translateZ(q[1]),cone(.3,.3,0x3b2a1a,q[0],2.9,q[1],4));});
   g.add(top);
   // fontaines (particules) + vaguelettes
-  const FT=[[-8,-12.9,7,2.4,150,GY+1.75],[1.2,-13,6.6,2.3,150,GY+1.75],[-13.5,-1,2.6,1,36,WY+.2],[-9,3,2.4,.9,34,WY+.2],[10.5,4.5,2.6,1,36,WY+.2],[-1,-5.6,2.8,1.1,38,WY+.2],[15.5,3.6,2.4,.9,34,WY+.2],[-16,.5,2.4,.9,30,WY+.2],[-5,.8,2.2,.8,30,WY+.2],[8.5,5.2,2.4,.9,30,WY+.2],[19,11,1.2,.7,28,GY+.8]],N=FT.reduce((s,f)=>s+f[4],0),PX=new Float32Array(N*3),PH=[],RN=[],AN=[],FI=[],RG=[];
+  const FT=[],N=FT.reduce((s,f)=>s+f[4],0),PX=new Float32Array(N*3),PH=[],RN=[],AN=[],FI=[],RG=[];
   FT.forEach((f,k)=>{if(k<2)g.add(cyl(1.1,1.2,.2,0xf1e7d4,f[0],GY+1.75,f[1],18));else if(k<10)g.add(cyl(f[3]*.45+.3,f[3]*.5+.4,.25,0xe0d6c2,f[0],.38,f[1],16));
     for(let i=0;i<f[4];i++){PH.push(Math.random());RN.push(Math.random());AN.push(Math.random()*6.283);FI.push(k);}
     if(k<10)for(let j=0;j<2;j++){const m=new THREE.Mesh(new THREE.RingGeometry(.9,1,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5,depthWrite:false}));m.position.set(f[0],k<2?GY+.6:WY+.03,f[1]);noSh(m);g.add(m);RG.push({m:m,f:f,j:j});}});
@@ -4905,7 +4904,7 @@ let placing=null,ghost=null,prot=0,ppos=new THREE.Vector3(),pvalid=false;
 function startPlacement(d,mv){if(!mv&&!unlocked(d.t)){toast('🔬 Recherche requise pour construire ça');return;}
   cancelPlacement();placing=d;prot=0;
   ghost=make(d.t);
-  ghost.traverse(c=>{if(c.isMesh){c.material=c.material.clone();c.material.transparent=true;c.material.opacity=.6;}});
+  ghost.traverse(c=>{if(c.isMesh&&c.material){const arr=Array.isArray(c.material),nm=(arr?c.material:[c.material]).map(m=>{if(!m||!m.clone)return m;const q=m.clone();q.transparent=true;q.opacity=.6;return q;});c.material=arr?nm:nm[0];}});
   scene.add(ghost);gridMesh.visible=true;$('brot').style.display='';$('bfin').style.display='none';
   $('bar').style.display='flex';$('bt').textContent='Construction : '+d.n;$('bc').textContent='Coût : '+d.cost.toLocaleString('fr-FR')+' €'+(d.beach?' • à poser sur la plage':'')+(d.t==='pump'?' • à poser DANS l’eau d’un lac':'');
 }
