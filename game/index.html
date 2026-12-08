@@ -7165,10 +7165,6 @@ function openMail(tab){
       if(c==='DECEMBRE'){if(S.codesUsed.includes(c)){m.textContent='Ce code a déjà été utilisé.';return;}
         S.codesUsed.push(c);FXKEYS.forEach(k=>S.inv.push({id:Date.now()+'-'+k+'-'+Math.random().toString(36).slice(2,7),k:k,m:10}));
         save();play(1318,.15);setTimeout(()=>play(1568,.2),130);toast('🎄 Code DECEMBRE : 1 boost de chaque reçu (10 min) !');openMail('objet');return;}
-      if(c==='2M'){if(S.codesUsed.includes(c)){m.textContent='Ce code a déjà été utilisé.';return;}
-        S.codesUsed.push(c);S.money+=2000000;
-        save();play(1318,.15);setTimeout(()=>play(1568,.2),130);refreshHUD();
-        toast('💶 Code 2M : +2 000 000 € !');closeMod();return;}
       if(!d){m.textContent='Code inconnu.';return;}
       if(S.codesUsed.includes(c)){m.textContent='Ce code a déjà été utilisé.';return;}
       S.codesUsed.push(c);S.inv.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,7),k:d.k,m:d.m});
