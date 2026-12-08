@@ -5200,7 +5200,7 @@ function endOfDay(){
   S.buildings.forEach(b=>{if(def(b.t).acc&&b.st==='occ')floatMoney(b.x,b.z,'+'+payOf(b)+' €');});
   S.money+=st.inc-st.exp;
   S.buildings.forEach(b=>{const d=def(b.t);
-    if(d.acc&&b.st==='occ'){b.left--;if(b.left<=0){dep++;b.st='dirty';b.fam=null;const c=cars.find(q=>q.acc===b&&q.state==='parked');if(c)startLeave(c);}}
+    if(d.acc&&b.st==='occ'){b.left--;if(b.left<=0){dep++;b.st=OCC_TARGET?'free':'dirty';b.fam=null;const c=cars.find(q=>q.acc===b&&q.state==='parked');if(c)startLeave(c);}}
     if(BRK.includes(b.t)&&!b.br&&Math.random()<(b.t==='transfo'?.03:.12)){b.br=1;b.fx=0;toast('⚠️ Panne : '+d.n+' ! Embauchez un mécanicien.');}
   });
   if(S.debt>0){const rp=Math.min(S.debt,Math.ceil(S.debt/30)+100);S.money-=rp;S.debt-=rp;}
@@ -5420,7 +5420,7 @@ function footStep(p,dt,t,g){
   const bq=bLoc(b,bl.x,bl.z);m.ballM.position.set(bq[0],by+.3+bl.h,bq[1]);
 }
 function actStart(p){
-  const b=p.enter;if(b&&b.t==='rink'&&S.buildings.includes(b))return rinkStart(p,b);if(b&&b.t==='pedcab'&&S.buildings.includes(b))return pedStart(p,b);if(b&&b.t==='reception'&&S.buildings.includes(b))return recStart(p,b);if(b&&b.t==='binbench'&&S.buildings.includes(b))return benchStart(p,b);if(b&&(b.t==='binwood'||b.t==='binmetal')&&S.buildings.includes(b))return binStart(p,b);if(b&&(RESTO.includes(b.t)||b.t==='barbar'||b.t==='tabterr'||b.t==='tabpara')&&S.buildings.includes(b))return dineStart(p,b);if(!b||(b.t!=='pool'&&b.t!=='tennis'&&b.t!=='foot'&&b.t!=='playground'&&b.t!=='slide'&&b.t!=='fountain'&&b.t!=='aqua')||!S.buildings.includes(b))return false;
+  const b=p.enter;if(b&&b.t==='volley'&&S.buildings.includes(b))return volleyStart(p,b);if(b&&b.t==='rink'&&S.buildings.includes(b))return rinkStart(p,b);if(b&&b.t==='pedcab'&&S.buildings.includes(b))return pedStart(p,b);if(b&&b.t==='reception'&&S.buildings.includes(b))return recStart(p,b);if(b&&b.t==='binbench'&&S.buildings.includes(b))return benchStart(p,b);if(b&&(b.t==='binwood'||b.t==='binmetal')&&S.buildings.includes(b))return binStart(p,b);if(b&&(RESTO.includes(b.t)||b.t==='barbar'||b.t==='tabterr'||b.t==='tabpara')&&S.buildings.includes(b))return dineStart(p,b);if(!b||(b.t!=='pool'&&b.t!=='tennis'&&b.t!=='foot'&&b.t!=='playground'&&b.t!=='slide'&&b.t!=='fountain'&&b.t!=='aqua')||!S.buildings.includes(b))return false;
   const bm=meshes.get(b.id);if(!bm||bm.userData.pop!==undefined||(nightF>.55&&!((b.t==='foot'||b.t==='slide')&&b.eo))||rainOn)return false;
   const pos=p.m.position,ys=pos.y,by=bm.position.y;
   if(b.t==='foot')return footStart(p,b,by,ys);
@@ -5458,6 +5458,7 @@ function actEnd(p,abort){
   else if(a.k==='fnt'){const q=bLoc(a.b,a.ex[0],a.ex[1]);if(abort&&S.buildings.includes(a.b))m.position.set(q[0],a.ys,q[1]);else m.position.y=a.ys;}
   else if(a.k==='ped'){pedClean(a,p);}else if(a.k==='aqua'){aquaEnd(a,p,abort);}
   else if(a.k==='look'){}
+  else if(a.k==='volley'){volleyClean(a,p);}
   else if(a.k==='photo'){photoClean(a,p);}
   else if(a.k==='rink'){rinkClean(a,p,abort);}
   else if(a.k==='recep'){if(a.key&&a.key.parent)a.key.parent.remove(a.key);if(S.buildings.includes(a.b)){const q=bLoc(a.b,0,6.5);m.position.set(q[0],a.ys,q[1]);}else m.position.y=a.ys;}
@@ -5470,7 +5471,52 @@ function actEnd(p,abort){
   p.node=nearestNode(m.position.x,m.position.z);p.route=[];p.enter=null;m.visible=true;}
 function actStep(p,dt,t){const a=p.act;if(!a)return;const g=dt*Math.min(3,Math.max(1,S.speed))*(fxOn('boost')?2:1);
   if(!S.buildings.includes(a.b)||(rainOn&&a.k!=='dine'&&a.k!=='bench'&&a.k!=='recep'&&a.k!=='rink')||((a.k==='slide'||a.k==='fnt')&&(a.b.br||uOff(a.b)))){actEnd(p,true);return;}
-  if(a.k==='play')playStep(p,dt,t,g);else if(a.k==='pool')poolStep(p,dt,t,g);else if(a.k==='slide')slideStep(p,dt,t,g);else if(a.k==='foot')footStep(p,dt,t,g);else if(a.k==='dine')dineStep(p,dt,t,g);else if(a.k==='bench')benchStep(p,dt,t,g);else if(a.k==='recep')recStep(p,dt,t,g);else if(a.k==='bin')binStep(p,dt,t,g);else if(a.k==='ped')pedStep(p,dt,t,g);else if(a.k==='aqua')aquaStep(p,dt,t,g);else if(a.k==='photo')photoStep(p,dt,t,g);else if(a.k==='rink')rinkStep(p,dt,t,g);else if(a.k==='look')lookStep(p,dt,t,g);else if(a.k==='fnt')fntStep(p,dt,t,g);else tennisStep(p,dt,t,g);}
+  if(a.k==='play')playStep(p,dt,t,g);else if(a.k==='pool')poolStep(p,dt,t,g);else if(a.k==='slide')slideStep(p,dt,t,g);else if(a.k==='foot')footStep(p,dt,t,g);else if(a.k==='dine')dineStep(p,dt,t,g);else if(a.k==='bench')benchStep(p,dt,t,g);else if(a.k==='recep')recStep(p,dt,t,g);else if(a.k==='bin')binStep(p,dt,t,g);else if(a.k==='ped')pedStep(p,dt,t,g);else if(a.k==='aqua')aquaStep(p,dt,t,g);else if(a.k==='photo')photoStep(p,dt,t,g);else if(a.k==='rink')rinkStep(p,dt,t,g);else if(a.k==='look')lookStep(p,dt,t,g);else if(a.k==='fnt')fntStep(p,dt,t,g);else if(a.k==='volley')volleyStep(p,dt,t,g);else tennisStep(p,dt,t,g);}
+/* --- BEACH-VOLLEY : des PNJ viennent jouer sur le terrain, avec un ballon partagé --- */
+const VB=new Map();
+function volleyStart(p,b){
+  if(rainOn||nightF>.55)return false;
+  const bm=meshes.get(b.id);if(!bm||bm.userData.pop!==undefined)return false;
+  const same=people.filter(q=>q.act&&q.act.k==='volley'&&q.act.b===b);if(same.length>=6)return false;
+  const nl=same.filter(q=>q.act.side<0).length,side=nl<=same.length-nl?-1:1,pos=p.m.position;
+  const a={k:'volley',b:b,side:side,lx:side*RNx(1.3,4),lz:RNx(-2,2),ys:pos.y,ph:'walk',t:0,w:0,dur:16+Math.random()*20};
+  const q=bLoc(b,a.lx,a.lz);a.tx=q[0];a.tz=q[1];
+  let e=VB.get(b);
+  if(!e){const mesh=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:.6}));mesh.visible=false;scene.add(mesh);
+    e={m:mesh,n:0,fl:0,from:-2.5,to:2.5,fz:0,tz:0,stamp:-1};VB.set(b,e);}
+  e.n++;p.enter=null;p.route=[];p.act=a;return true;}
+function volleyBall(b,e,t,g){
+  if(e.stamp===t)return;e.stamp=t;
+  const pl=people.filter(q=>q.act&&q.act.k==='volley'&&q.act.b===b&&q.act.ph==='play');
+  if(!pl.length){e.m.visible=false;return;}
+  e.fl+=g/1.5;
+  if(e.fl>=1){e.fl-=1;e.from=e.to;e.fz=e.tz;
+    const L=pl.some(q=>q.act.side<0),R=pl.some(q=>q.act.side>0);
+    e.to=(L&&R)?-(e.from<0?-1:1)*RNx(1.6,3.3):(L?-1:1)*RNx(1.2,3.3);e.tz=RNx(-1.8,1.8);}
+  const u=e.fl,lx=e.from+(e.to-e.from)*u,lz=e.fz+(e.tz-e.fz)*u,w=bLoc(b,lx,lz);
+  e.m.visible=true;e.m.position.set(w[0],pl[0].act.ys+.9+2.6*4*u*(1-u),w[1]);e.m.rotation.x+=g*5;}
+function volleyStep(p,dt,t,g){
+  const a=p.act,m=p.m,pos=m.position,u=m.userData,b=a.b,e=VB.get(b),sp=Math.max(1,S.speed)*(fxOn('boost')?2:1);
+  if(!e||!meshes.get(b.id)){actEnd(p,true);return;}
+  if(a.ph==='walk'){
+    a.w+=dt;const d=Math.hypot(a.tx-pos.x,a.tz-pos.z);
+    if(d<.4){a.ph='play';limbs0(m);return;}
+    if(a.w>25||!pedGo(p,a.tx,a.tz,p.sp*dt*sp)){if(d>2.5){actEnd(p,false);return;}a.ph='play';limbs0(m);return;}
+    u.l.rotation.x=Math.sin(t*10)*.5;u.r.rotation.x=-Math.sin(t*10)*.5;u.la.rotation.x=-Math.sin(t*10)*.4;u.ra.rotation.x=Math.sin(t*10)*.4;return;}
+  volleyBall(b,e,t,g);
+  a.t+=g;if(a.t>=a.dur){actEnd(p,false);return;}
+  limbs0(m);
+  // le joueur se place face au ballon, côté filet
+  const tg=bLoc(b,a.lx,CLx(e.fl>.5?e.tz:e.fz,-2.3,2.3)*.8+a.lz*.2),k=Math.min(1,dt*2.5);
+  pos.x+=(tg[0]-pos.x)*k;pos.z+=(tg[1]-pos.z)*k;
+  const bx=e.m.position.x-pos.x,bz=e.m.position.z-pos.z;let dh=Math.atan2(bx,bz)-m.rotation.y;while(dh>Math.PI)dh-=6.283;while(dh<-Math.PI)dh+=6.283;m.rotation.y+=dh*Math.min(1,dt*5);
+  const mine=(e.to<0?-1:1)===a.side&&Math.abs(a.lz-e.tz)<1.7;
+  if(mine&&e.fl>.74){const f=Math.min(1,(e.fl-.74)/.26);u.la.rotation.x=u.ra.rotation.x=-2.4;pos.y=a.ys+.32*Math.sin(f*Math.PI);}
+  else{pos.y=a.ys+Math.abs(Math.sin(a.t*3+a.lx))*.04;u.la.rotation.x=u.ra.rotation.x=-.5;}
+}
+function volleyClean(a,p){
+  const e=VB.get(a.b);if(e){e.n--;if(e.n<=0){scene.remove(e.m);e.m.geometry.dispose();e.m.material.dispose();VB.delete(a.b);}}
+  const m=p.m,q=bLoc(a.b,a.side*(5.8+Math.random()),RNx(-2,2));m.position.set(q[0],a.ys,q[1]);}
 /* --- PNJ qui s'arrêtent regarder les panneaux publicitaires --- */
 function lookStart(p){
   const pp=p.m.position;let best=null,bd=18;
@@ -5643,7 +5689,21 @@ function pickTarget(p){
   cons.push(...cons.filter(q=>q.t==='reception'));{const rkz=cons.filter(q=>q.t==='rink');cons.push(...rkz,...rkz);}
   {const v=INS.vd(p),bn=cons.filter(q=>q.t==='binbench'),bi=cons.filter(q=>q.t==='binwood'||q.t==='binmetal');if(v.fa>50)for(let i=0;i<3;i++)cons.push(...bn);if(v.bl>35)for(let i=0;i<2;i++)cons.push(...bi);}
   let tg;p.enter=null;
-  if(cons.length&&Math.random()<.35){p.enter=cons[Math.floor(Math.random()*cons.length)];if(p.enter.t==='barbar'&&!barAdmit(p))p.enter=null;}
+  { /* POIDS DES ACTIVITÉS DES PNJ (modifie ces chiffres pour changer leurs habitudes) :
+       patinoire 50, football 35, promenade 50, volley 42, tennis 25, pédalo 25, piscine 35.
+       Ce sont des poids relatifs : la patinoire est choisie 2 fois plus souvent que le tennis. */
+    const ACTW={rink:50,foot:35,walk:50,volley:42,tennis:25,pedcab:25,pool:35},SVC_SHARE=.25;
+    const LE=[...new Set(cons)],grp={rink:[],foot:[],tennis:[],pedcab:[],pool:[],volley:[]};
+    LE.forEach(q=>{if(grp[q.t])grp[q.t].push(q);});
+    if(!rainOn&&nightF<=.55)S.buildings.forEach(q=>{if(q.t==='volley'&&q.cn!==false&&!uOff(q)&&meshes.get(q.id))grp.volley.push(q);});
+    const svc=cons.filter(q=>!(q.t in grp));
+    let pb=null;
+    if(svc.length&&Math.random()<SVC_SHARE)pb=svc[Math.floor(Math.random()*svc.length)];   // restaurants, épicerie, sanitaires, bancs…
+    else{const opts=[['walk',ACTW.walk]];for(const k in grp)if(grp[k].length)opts.push([k,ACTW[k]]);
+      let tot=0;opts.forEach(o=>tot+=o[1]);let r=Math.random()*tot,ch=opts[0];for(const o of opts){r-=o[1];if(r<0){ch=o;break;}}
+      if(ch[0]!=='walk'){const L=grp[ch[0]];pb=L[Math.floor(Math.random()*L.length)];}}
+    if(pb){p.enter=pb;if(p.enter.t==='barbar'&&!barAdmit(p))p.enter=null;}
+  }
   if(p.enter){const f=front(p.enter,1);tg=nearestNode(f.x,f.z);}
   else tg=reach[Math.floor(Math.random()*reach.length)];
   const r=route(p.node,tg);p.route=r||[];if(!r)p.enter=null;p.dest={node:tg,enter:p.enter};
@@ -5960,7 +6020,7 @@ function carsTick(sdt){
       const free0=S.buildings.filter(b=>def(b.t).acc&&b.cn!==false&&(!b.st||b.st==='free')),free=free0.filter(b=>carNodeFor(b)>=0),a=free[Math.floor(Math.random()*free.length)];
       if(!c.ok&&S.buildings.some(b=>b.t==='reception')&&!S.buildings.some(b=>b.t==='reception'&&b.eo))deny(c,'⚡ Réception sans électricité : un client est reparti !');else if(!c.ok&&!(S.staff.rec>0&&S.buildings.some(b=>b.t==='reception')))deny(c,'🚗 Aucun réceptionniste : une famille est repartie !');
       else if(!a)deny(c,free0.length?'🛣️ Aucune route ou chemin ne mène aux emplacements libres : un client est reparti.':'🚗 Camping complet ou logements sales : un client est reparti.');
-      else if(Math.random()>Math.min(1,Math.sqrt(def(a.t).price*(1+loisirBonus())/(S.pricing[a.t]||def(a.t).price))*1.05))deny(c,'💸 Tarifs trop élevés : un client est reparti.');
+      else if(!occNeed()&&Math.random()>Math.min(1,Math.sqrt(def(a.t).price*(1+loisirBonus())/(S.pricing[a.t]||def(a.t).price))*1.05))deny(c,'💸 Tarifs trop élevés : un client est reparti.');
       else{a.st='res';c.acc=a;const pi=parkInfo(a);c.park=pi.spot;c.pnode=pi.node;c.lot=pi.lot||null;c.pslot=pi.idx;c.ph=pi.ph;c.fam=c.fam||newFam();c.nights=1+Math.floor(Math.random()*14);c.state='enter';c.path=inPath(a,c.park,c.pnode,c.lot,c.pslot);c.i=0;toast('🧾 Check-in : '+def(a.t).n+' — famille '+c.fam.ln+' ('+c.fam.n+' pers., '+c.nights+' nuit'+(c.nights>1?'s':'')+')');}
     }continue;}
     let go=true;
@@ -6002,7 +6062,18 @@ function protestTick(t){
   while(protesters.length>want){scene.remove(protesters.pop().m);}
   protesters.forEach(q=>{q.m.position.x=px(q.k);q.m.position.y=Math.abs(Math.sin(t*5+q.k))*.25;});
 }
+/* --- OBJECTIF DE REMPLISSAGE : 98 % des hébergements réservés/occupés (mets 0 pour désactiver) --- */
+const OCC_TARGET=.98;
+function occStat(){let n=0,k=0;S.buildings.forEach(b=>{if(def(b.t).acc&&b.cn!==false){n++;if(b.st==='occ'||b.st==='res')k++;}});return {n:n,k:k,need:Math.ceil(OCC_TARGET*n)};}
+function occNeed(){if(!OCC_TARGET)return false;const o=occStat();return o.n>0&&o.k<o.need;}
 function arrivalsTick(){
+  if(OCC_TARGET){const o=occStat();
+    if(o.n>0&&o.k<o.need&&cars.length<30){
+      const reach=S.buildings.some(b=>def(b.t).acc&&b.cn!==false&&(!b.st||b.st==='free')&&carNodeFor(b)>=0);
+      if(reach){const pend=cars.filter(c=>!c.acc&&c.state!=='leave'&&!c.tow).length;
+        const n=Math.min(3,o.need-o.k-pend,30-cars.length);for(let i=0;i<n;i++)spawnCar();return;}
+    }
+  }
   if(S.time<8||S.time>20||cars.length>=10)return;
   const fr=S.buildings.filter(b=>def(b.t).acc&&b.cn!==false&&(!b.st||b.st==='free')),free=fr.some(b=>carNodeFor(b)>=0);
 if(fr.length&&!free&&Date.now()-(arrivalsTick.h||0)>60000){arrivalsTick.h=Date.now();toast("🛣️ Les voitures roulent uniquement sur les routes et chemins : reliez l'entrée à vos emplacements.");}
