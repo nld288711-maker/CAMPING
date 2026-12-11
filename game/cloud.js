@@ -17,7 +17,7 @@
 
   var sb = null, user = null, getState = null, initialRaw = null, metaFn = null, newStateFn = null;
   var MAX_SLOTS = 4, slot = 0, slots = [], hasSlots = true, listOk = false, readOnly = false, mode = 'play';
-  var shared = null, remoteHook = null, pollT = null;
+  var shared = null, remoteHook = null, pollT = null, chan = null, chanOk = false, presenceHook = null, pullT = null, pullBusy = false, mbase = '', lastMetaT = 0;
   var lastErr = null, revision = 0, saving = false, pending = false, halted = false, offlineMode = false;
   var needSync = false, lastSent = '', latestStr = '', timer = null, retry = null, appVersion = CFG.GAME_VERSION;
   var clientId = (function () { try { var k = localStorage.getItem('camping_client_id'); if (!k) { k = 'c' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('camping_client_id', k); } return k; } catch (e) { return 'c' + Math.random().toString(36).slice(2); } })();
@@ -428,8 +428,11 @@
       else res = await scoped(sb.from(T()).update(row)).eq('revision', revision).select('revision');
       if (res.error) { if (res.error.code === '23505') { await conflict(); return; } throw res.error; }
       if (!res.data || !res.data.length) { await conflict(); return; }
-      revision = row.revision; lastSent = str; offlineMode = false;
-      if (shared) { try { var mm = metaFn ? metaFn() : {}; mm.shared = shared; mm.multi = true; sb.from('game_saves').update({ meta: mm }).eq('user_id', user.id).eq('slot', slot).then(function () {}, function () {}); } catch (e) {} }
+      revision = row.revision; lastSent = str; mbase = str; offlineMode = false;
+      if (shared) {
+        if (Date.now() - lastMetaT > 60000) { lastMetaT = Date.now(); try { var mm = metaFn ? metaFn() : {}; mm.shared = shared; mm.multi = true; sb.from('game_saves').update({ meta: mm }).eq('user_id', user.id).eq('slot', slot).then(function () {}, function () {}); } catch (e) {} }
+        try { if (chan && chanOk) chan.send({ type: 'broadcast', event: 'rev', payload: { cid: clientId, rev: revision } }); } catch (e) {}   // le partenaire récupère tout de suite
+      }
       if (latestStr === str) writeBackup(str, false); else writeBackup(latestStr, true);
       setStatus('ok');
     } catch (e) {
@@ -477,7 +480,7 @@
     if (needSync && initialRaw) schedule(2000); // données importées / copie locale à envoyer
   }
 
-  function notify() { if (halted || readOnly) return; schedule(3000); var s = snapshot(); if (s) { latestStr = s; writeBackup(s, s !== lastSent); } }
+  function notify() { if (halted || readOnly) return; schedule(shared ? 700 : 3000); var s = snapshot(); if (s) { latestStr = s; writeBackup(s, s !== lastSent); } }
 
   async function resetSave() {                       // « Tout effacer » : supprime CE camping puis retour au salon
     halted = true;
@@ -541,31 +544,54 @@
   }
   async function applyRemote(row) {                    // fusionne le camping du partenaire avec nos changements ; false = on réessaiera
     var d = migrate(row.save_data, row.save_version || 1); if (!valid(d)) return true;
-    var keep = remoteHook ? remoteHook(d, lastSent || initialRaw) : false;
+    var keep;
+    try { keep = remoteHook ? remoteHook(d, mbase || lastSent || initialRaw) : false; } catch (e) { try { console.error('Fusion multijoueur :', e); } catch (x) {} keep = 'defer'; }
     if (keep === 'defer') return false;
     revision = row.revision;
+    try { mbase = JSON.stringify(d); } catch (e) {}
     if (keep) { lastSent = ''; schedule(300); } else lastSent = snapshot() || lastSent;
     return true;
   }
-  function startPoll() {                               // le partenaire a joué ? on récupère son camping toutes les 5 s
+  function startPoll() {                               // filet de sécurité : vérification toutes les 3 s (le canal temps réel prévient déjà instantanément)
     if (!shared || pollT || mode !== 'play') return;
+    startChannel();
     pollT = setInterval(async function () {
       if (halted || saving || !navigator.onLine) return;
       try { var r = await sb.from('shared_campings').select('revision,client_id').eq('id', shared).maybeSingle();
         if (r.data && r.data.revision > revision && r.data.client_id !== clientId) await pullRemote(); } catch (e) {}
-    }, 5000);
+    }, 3000);
   }
   async function pullRemote() {
-    var r = await sb.from('shared_campings').select('save_data,save_version,revision').eq('id', shared).maybeSingle();
-    if (r.error || !r.data) return; await applyRemote(r.data); return;
-    
+    if (pullBusy || halted) return; pullBusy = true;
+    try {
+      var r = await sb.from('shared_campings').select('save_data,save_version,revision,client_id').eq('id', shared).maybeSingle();
+      if (r.error || !r.data || r.data.revision <= revision) return;
+      if (r.data.client_id === clientId) { revision = r.data.revision; return; }
+      await applyRemote(r.data);
+    } finally { pullBusy = false; }
   }
+  function pullSoon() { clearTimeout(pullT); pullT = setTimeout(function () { if (!halted && !saving) pullRemote().catch(function () {}); }, 120); }
+
+  /* ---------- canal temps réel : position du partenaire + « j'ai sauvegardé » ---------- */
+  function myName() { return (user && user.user_metadata && user.user_metadata.username) || (user && user.email ? String(user.email).split('@')[0] : 'Joueur'); }
+  function startChannel() {
+    if (!shared || chan || mode !== 'play' || !sb || !sb.channel) return;
+    try {
+      chan = sb.channel('camping-' + shared, { config: { broadcast: { self: false, ack: false } } });
+      chan.on('broadcast', { event: 'pos' }, function (m) { var p = m && m.payload; if (p && p.cid !== clientId && presenceHook) { try { presenceHook(p); } catch (e) {} } })
+        .on('broadcast', { event: 'rev' }, function (m) { var p = m && m.payload; if (p && p.cid !== clientId && (!p.rev || p.rev > revision)) pullSoon(); })
+        .on('broadcast', { event: 'bye' }, function (m) { var p = m && m.payload; if (p && p.cid !== clientId && presenceHook) { try { presenceHook({ cid: p.cid, bye: true }); } catch (e) {} } })
+        .subscribe(function (st) { chanOk = (st === 'SUBSCRIBED'); if (chanOk) pullSoon(); });
+      window.addEventListener('pagehide', function () { try { if (chan && chanOk) chan.send({ type: 'broadcast', event: 'bye', payload: { cid: clientId } }); } catch (e) {} });
+    } catch (e) { chan = null; chanOk = false; try { console.error('Canal temps réel :', e); } catch (x) {} }
+  }
+  function sendPos(p) { if (!chan || !chanOk) return; try { chan.send({ type: 'broadcast', event: 'pos', payload: { cid: clientId, name: myName(), x: p.x, y: p.y, z: p.z, r: p.r } }); } catch (e) {} }
 
   window.CampingCloud = {
     boot: boot, attach: attach, notify: notify, flush: flush, resetSave: resetSave, getInitialRaw: function () { return initialRaw; }, saveVersion: SAVE_VERSION,
     mode: function () { return mode; }, showLobby: showLobby, caption: caption, toLobby: toLobby,
     createCamping: createCamping, deleteCamping: deleteCamping, goSlot: goSlot,
-    getSlots: function () { return slots.slice(); }, isShared: function () { return !!shared; }, onRemote: function (fn) { remoteHook = fn; startPoll(); },
+    getSlots: function () { return slots.slice(); }, isShared: function () { return !!shared; }, onRemote: function (fn) { remoteHook = fn; startPoll(); }, onPresence: function (fn) { presenceHook = fn; startChannel(); }, sendPos: sendPos, myName: myName,
     shareInfo: async function () { var r = await sb.from('shared_campings').select('code,members').eq('id', shared).single(); if (r.error) throw r.error; return { code: r.data.code, players: r.data.members.length }; }, currentSlot: function () { return slot; }, maxSlots: MAX_SLOTS
   };
 })();
