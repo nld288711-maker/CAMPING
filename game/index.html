@@ -607,6 +607,14 @@ body.lobby #phone,.pnj #phone,body.cin #phone{display:none!important}
 #mod.phoneapp .btn{font-size:11px;padding:7px 10px}
 #mod.phoneapp [style*="color:var(--mu)"],#mod.phoneapp .card div{color:inherit}
 #mod.phoneapp input:not([type=range]){background:#fff!important;color:#16244a!important;border-color:#cfd6e4!important;min-width:0!important}
+/* ===== SoNe : bandeau camping fermé + vue aérienne ===== */
+#sneClosed{position:fixed;top:78px;left:50%;transform:translateX(-50%);z-index:11;display:none;background:rgba(127,29,29,.93);color:#fff;border:1px solid #fca5a5;border-radius:999px;padding:6px 16px;font-size:12px;font-weight:700;pointer-events:none;white-space:nowrap}
+.mob #sneClosed{top:calc(70px + env(safe-area-inset-top,0px));font-size:11px;padding:5px 12px}
+#aerialCap{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:70;display:none;flex-direction:column;align-items:center;gap:2px;background:rgba(15,23,42,.82);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:10px 22px;text-align:center;font-size:13px;pointer-events:none;animation:aerp 2.6s ease-in-out infinite}
+#aerialCap b{font-size:15px}#aerialCap span{color:#cbd5e1;font-size:12px}
+body.aerial #aerialCap{display:flex}
+body.aerial #hud,body.aerial #dock,body.aerial #bar,body.aerial #insp,body.aerial #mod,body.aerial #phone,body.aerial #toasts,body.aerial #alertb,body.aerial #sneClosed,body.aerial #tut,body.aerial #exitp{display:none!important}
+@keyframes aerp{50%{opacity:.5}}
 </style>
 </head>
 <body>
@@ -639,10 +647,11 @@ body.lobby #phone,.pnj #phone,body.cin #phone{display:none!important}
   <button data-m="build"><span>🔨</span>Construire</button>
   <button data-m="staff"><span>👔</span>Personnel</button><button data-m="research"><span>🔬</span>Recherche</button><button data-m="stars"><span>⭐</span>Étoiles</button><button data-m="pricing"><span>🏷️</span>Tarifs</button>
   <button id="netb"><span>🔧</span>Réseaux</button>
+  <button id="phb"><span>📱</span>Téléphone</button>
 </nav>
 <div id="phone"><div id="pbody"><div id="pscreen"><div id="pisl"></div><div id="pstat"><span id="pst1">--:--</span><span>📶 🔋</span></div><div id="phome"></div><div id="papp"><div id="phead"><button id="pback">‹</button><b id="ptitle"></b></div><div id="pcont"></div></div><div id="plock"><div id="pdate"></div><div id="ptime">--:--</div><div class="qk l">🔦</div><div class="qk r">📷</div><div id="phint">Glisse vers le haut pour déverrouiller</div><div id="pgrip"></div></div><div id="phbar"></div></div></div></div>
 <div id="mod"><div class="c"><div class="h"><span id="mt"></span><button class="x" id="mx">&times;</button></div><div class="b" id="mb"></div></div></div>
-<div id="alertb"></div><div id="toasts"></div><button class="btn r" id="exitp" style="position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:30;display:none">🚪 Sortir de la vue PNJ</button><div id="start"><h1>🏕️ Camping Manager 3D</h1><div id="startmsg" style="color:#cbd5e1">Chargement…</div><button class="btn" id="startb" style="display:none">▶ Entrer au camping</button></div>
+<div id="alertb"></div><div id="sneClosed">🔒 Camping fermé · aucun nouveau vacancier</div><div id="aerialCap"><b>🎥 Vue aérienne du camping</b><span>Appuie sur n’importe quelle touche pour reprendre le contrôle</span></div><div id="toasts"></div><button class="btn r" id="exitp" style="position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:30;display:none">🚪 Sortir de la vue PNJ</button><div id="start"><h1>🏕️ Camping Manager 3D</h1><div id="startmsg" style="color:#cbd5e1">Chargement…</div><button class="btn" id="startb" style="display:none">▶ Entrer au camping</button></div>
 
 <script src="config.js"></script>
 <script src="cloud.js"></script>
@@ -793,7 +802,8 @@ const TECHS=[
 {id:'mat3',i:'🏛️',n:'Architecture premium',cost:110000,days:11,req:['mat2'],mat:1,d:'Matériaux haut de gamme (+5% de clients).'},
 {id:'scene',i:'🎤',n:'Scène & Spectacles',cost:100000,days:10,req:['sanit'],u:['stage'],d:'Débloque la scène de concert et le métier d\'Animateur : programme de spectacles chaque semaine, foule qui danse le soir.'},
 {id:'lodge',i:'🏕️',n:'Glamping de luxe',cost:150000,days:13,req:['chalet','mat3'],u:['lodge'],d:'Débloque le safari lodge & spa.'},
-{id:'bar',i:'🍸',n:'Bar de terrasse',cost:70000,days:8,req:['scene'],u:['barbar','tabterr','tabpara'],d:'Débloque le mini bar de terrasse (servi par un serveur) et les tables de terrasse à relier à un restaurant, une pizzeria, une crêperie ou le bar.'}
+{id:'bar',i:'🍸',n:'Bar de terrasse',cost:70000,days:8,req:['scene'],u:['barbar','tabterr','tabpara'],d:'Débloque le mini bar de terrasse (servi par un serveur) et les tables de terrasse à relier à un restaurant, une pizzeria, une crêperie ou le bar.'},
+{id:'wifi',i:'📶',n:'Wifi Premium',cost:40000,days:5,req:['elec'],d:'Wifi ultra rapide sur tout le camping : le réseau marche à merveille et les vacanciers ne se plaignent plus de la connexion.'}
 ];
 TECHS.push({id:'golf',i:'🛺',n:'Voiture (voiturettes de golf)',cost:7000,days:3,req:['sanit'],u:['golfpark'],d:'Débloque un mini parking de 5 voiturettes : jardiniers, femmes de ménage et animateurs les utilisent pour leurs trajets sur les chemins.'});
 ;
@@ -1648,7 +1658,7 @@ const clouds=[],gulls=[];
 for(let i=0;i<9;i++){const c=new THREE.Group();for(let j=0;j<4;j++){const q=new THREE.Mesh(new THREE.SphereGeometry(7+Math.random()*5,8,6),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85}));q.position.set(j*8-12,Math.random()*3,Math.random()*6);q.scale.y=.5;c.add(q);}c.position.set(Math.random()*500-250,75+Math.random()*30,Math.random()*600-100);scene.add(c);clouds.push(c);}
 for(let i=0;i<5;i++){const g=new THREE.Group(),w1=box(1.4,.05,.4,0xffffff,-.7,0,0),w2=box(1.4,.05,.4,0xffffff,.7,0,0);g.add(w1,w2,box(.3,.25,.7,0xffffff,0,0,0));g.userData={w1:w1,w2:w2,a:i*1.3,r:25+i*8,h:20+i*3};scene.add(g);gulls.push(g);}
 function tickResearch(dt){const R=S.research,T=TECHS.find(x=>x.id===R.id);R.prog+=dt*S.speed/96*(fxOn('speed')?2:1);
-  if(R.prog>=T.days){S.techs.push(T.id);S.research=null;toast('🔬 Recherche terminée : '+T.n+' !');jingle();if(T.mat)rebuildAll();if(T.id==='entree'){applyEntrance();toast('🏞️ Votre entrée premium est installée !');}save();}}
+  if(R.prog>=T.days){S.techs.push(T.id);S.research=null;toast('🔬 Recherche terminée : '+T.n+' !');jingle();if(T.mat)rebuildAll();if(T.id==='wifi')toast('📶 Wifi Premium installé : le réseau marche à merveille, fini les plaintes !');if(T.id==='entree'){applyEntrance();toast('🏞️ Votre entrée premium est installée !');}save();}}
 function jingle(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>play(f,.25),i*150));}
 
 /* ---------- MODÈLES ---------- */
@@ -1765,7 +1775,7 @@ function adDraw(sl){const x=AD.cv.getContext('2d'),o=AD.ov.getContext('2d');x.te
     x.font='28px sans-serif';x.fillText('💨 Vent '+Math.round(8+wnd*60)+' km/h   •   '+DAYN[(S.wd||0)%7]+' '+fmtH(S.time),512,480);
     if(st){x.fillStyle='#dc2626';x.fillRect(0,512,1024,64);x.fillStyle='#fff';x.font='bold 34px sans-serif';x.fillText('🚨 VIGILANCE ROUGE : restez à l’abri !',512,545);}}
   AD.tx.needsUpdate=true;}
-function adPower(){S.buildings.forEach(b=>{if(b.t!=='adscreen'&&b.t!=='adkiosk')return;const m=meshes.get(b.id);if(m&&m.userData.scr)m.userData.scr.forEach(o=>{o.visible=!!b.eo;});});}
+function adPower(){S.buildings.forEach(b=>{if(b.t!=='adscreen'&&b.t!=='adkiosk')return;const m=meshes.get(b.id);if(m&&m.userData.scr)m.userData.scr.forEach(o=>{o.visible=!!b.eo&&!sneAdsOff();});});}
 function adTick(t){adPower();if(!AD.cv||!AD.mats.length||!S.buildings.some(b=>b.t==='adscreen'||b.t==='adkiosk'))return;
   const hasA=S.buildings.some(b=>AD_ACT.includes(b.t)),seq=hasA?[0,1,2,3]:[0,2,3],sl=seq[Math.floor(t/9)%seq.length],st=S.buildings.find(b=>b.t==='stage');
   if(sl!==AD.slide){AD.slide=sl;AD.k='';if(sl===1){const l=S.buildings.filter(b=>AD_ACT.includes(b.t));AD.cb=l[AD.act++%l.length];}else{AD.ov.getContext('2d').clearRect(0,0,1024,576);AD.otx.needsUpdate=true;}}
@@ -5714,8 +5724,13 @@ const U={wl:0,wc:0,el:0,ec:0},netG=new THREE.Group(),ringG=new THREE.Group(),pip
 let linkMode=null,netView=false,lastX='',isz=3,labT=0;
 const PPN=3; // le tarif de référence correspond à un logement de 3 personnes : chaque vacancier paie tarif/3 par nuit
 function payOf(b){let p=S.pricing[b.t]||def(b.t).price;if(fxOn('price'))p*=2;if(!b.wo)p*=.75;if(!b.eo)p*=.75;return Math.round(p/PPN*((b.fam&&b.fam.n)||PPN));}
-function uOff(b){return !!((b.t==='fountain'&&b.shut)||(WU[b.t]&&!b.wo)||(EU[b.t]&&!b.eo));}
-function actOf(b){if(b.t==='pump')return 1;if(b.t==='rink')return b.rkClosed?2.5:.6;if(b.t==='fountain')return b.shut?0:1;return def(b.t).acc?(b.st==='occ'?(b.fam?.6+b.fam.n*.133:1):.25):.4+Math.min(.6,people.length/40);}
+/* ===== SoNe : état de la télécommande du camping (sauvegardé dans S.sone) ===== */
+function sne(){var s=S.sone;if(!s||typeof s!=='object')s=S.sone={};if(!s.lamp)s.lamp='auto';if(!s.boll)s.boll='auto';if(!s.ads)s.ads='on';if(!s.act)s.act='open';if(!s.camp)s.camp='open';return s;}
+function sneClosed(b){return !!(S.sone&&S.sone.act==='closed'&&['pool','aqua','slide','playground','tennis','foot','pingpong','bikerent','pedcab','rink','fountain','volley'].indexOf(b.t)>=0);}
+function sneAdsOff(){return !!(S.sone&&S.sone.ads==='off');}
+function sneLampOn(){var m=S.sone&&S.sone.lamp;return m==='on'?true:m==='off'?false:nightF>.05;}
+function uOff(b){return !!((b.t==='fountain'&&b.shut)||sneClosed(b)||(WU[b.t]&&!b.wo)||(EU[b.t]&&!b.eo));}
+function actOf(b){if(sneClosed(b))return 0;if(b.t==='pump')return 1;if(b.t==='rink')return b.rkClosed?2.5:.6;if(b.t==='fountain')return b.shut?0:1;return def(b.t).acc?(b.st==='occ'?(b.fam?.6+b.fam.n*.133:1):.25):.4+Math.min(.6,people.length/40);}
 function utilTick(dt){
   const dH=dt*S.speed/4,B=S.buildings,Kk={};B.forEach(b=>{Kk[b.k]=b;});U.wl=0;U.wc=0;U.el=0;U.ec=0;
   B.forEach(b=>{if(b.t==='tank'){if(b.lv===undefined)b.lv=500;b.use=0;b.n=0;if(rainOn&&dH>0)b.lv=Math.min(500,b.lv+60*rain*dH);}
@@ -5723,7 +5738,7 @@ function utilTick(dt){
   B.forEach(b=>{if(b.t==='wind'&&b.feed){const bt=Kk[b.g];bt.nw++;bt.inp+=b.prod;}});B.forEach(b=>{if(b.t==='battery')b.cap=b.br?0:Math.min(50,b.inp);});
   B.forEach(b=>{
     if(WU[b.t]){const t=b.w&&Kk[b.w];b.wo=false;if(t&&t.t==='tank'){const r=WU[b.t]*actOf(b);t.n++;t.use+=r;if(t.lv>.01){b.wo=true;t.lv=Math.max(0,t.lv-r/24*dH);}}}
-    if(EU[b.t]){const i=b.e&&Kk[b.e];b.eo=false;if(i&&(i.t==='transfo'||i.t==='wind'||i.t==='battery')){i.n++;i.nom+=EU[b.t];if(i.nom<=i.cap+1e-6){b.eo=true;i.load+=(b.t==='lamp'||b.t==='lampF')?(nightF>.05?.2:0):EU[b.t]*actOf(b);}}}});
+    if(EU[b.t]){const i=b.e&&Kk[b.e];b.eo=false;if(i&&(i.t==='transfo'||i.t==='wind'||i.t==='battery')){i.n++;i.nom+=EU[b.t];if(i.nom<=i.cap+1e-6){b.eo=true;i.load+=(b.t==='lamp'||b.t==='lampF')?(sneLampOn()?.2:0):((b.t==='adscreen'||b.t==='adkiosk')&&sneAdsOff())?0:EU[b.t]*actOf(b);}}}});
   B.forEach(b=>{if(b.t==='tank'){U.wl+=b.lv;U.wc+=500;}else if(b.t==='transfo'||b.t==='wind'||b.t==='battery'){U.el+=b.load;U.ec+=b.cap;}});
 }
 function strike(){const t=S.buildings.filter(b=>b.t==='transfo'&&!b.br);if(!t.length)return;const b=t[Math.floor(Math.random()*t.length)];b.br=1;b.fx=0;toast('⚡ La foudre a frappé un transformateur ! Embauchez un mécanicien.');}
@@ -5945,8 +5960,9 @@ document.querySelectorAll('#dock button[data-m]').forEach(b=>b.onclick=()=>openM
     msg:'<svg viewBox="0 0 48 48"><path d="M24 10c-9 0-16.5 5.9-16.5 13.3 0 4.2 2.4 7.9 6.1 10.3-.3 2.3-1.5 4.2-3.200 5.500 3.400-.2 6.400-1.500 8.600-3.300 1.600.4 3.300.6 5 .6 9 0 16.500-5.900 16.500-13.100S33 10 24 10z" fill="#fff"/></svg>',
     rad:'<svg viewBox="0 0 48 48"><path d="M14 16 34 7" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/><rect x="6" y="16" width="36" height="25" rx="5" fill="#fff"/><circle cx="17" cy="28.500" r="7" fill="none" stroke="#d41f3a" stroke-width="2.500"/><circle cx="17" cy="28.500" r="2.200" fill="#d41f3a"/><path d="M30 23h8M30 28h8M30 33h8" stroke="#d41f3a" stroke-width="2.600" stroke-linecap="round"/></svg>',
     shp:'<svg viewBox="0 0 48 48"><path d="M17 20v-3a7 7 0 0 1 14 0v3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M10 20h28l-2 20a3 3 0 0 1-3 2.700H15a3 3 0 0 1-3-2.700z" fill="#fff"/><path d="M24 25l1.800 3.700 4 .6-2.900 2.800.7 4-3.600-1.900-3.600 1.900.7-4-2.900-2.800 4-.6z" fill="#a855f7"/></svg>',
-    bnk:'<svg viewBox="0 0 48 48"><path d="M24 8 7 17.500V21h34v-3.500z" fill="#fff"/><g fill="#fff"><rect x="10.500" y="24" width="5.500" height="11" rx="1"/><rect x="21.250" y="24" width="5.500" height="11" rx="1"/><rect x="32" y="24" width="5.500" height="11" rx="1"/><rect x="7" y="37.500" width="34" height="4" rx="1.500"/></g></svg>'};
-  const APPS=[['set','Réglages','linear-gradient(#aab2bf,#6b7380)'],['opt','Option','linear-gradient(#ffb347,#f0561d)'],['msg','Messages','linear-gradient(#62e87a,#1fa83d)'],['bnk','Banque','linear-gradient(#58a9ff,#1f5fd8)'],['shp','Shop','linear-gradient(#c084fc,#7e22ce)'],['rad','Radio','linear-gradient(#ff6a6a,#d41f3a)']];
+    bnk:'<svg viewBox="0 0 48 48"><path d="M24 8 7 17.500V21h34v-3.500z" fill="#fff"/><g fill="#fff"><rect x="10.500" y="24" width="5.500" height="11" rx="1"/><rect x="21.250" y="24" width="5.500" height="11" rx="1"/><rect x="32" y="24" width="5.500" height="11" rx="1"/><rect x="7" y="37.500" width="34" height="4" rx="1.500"/></g></svg>',
+    sne:'<svg viewBox="0 0 48 48"><path d="M24 8v15" stroke="#fff" stroke-width="4.5" stroke-linecap="round" fill="none"/><path d="M14.5 15.2a14.5 14.5 0 1 0 19 0" stroke="#fff" stroke-width="4.5" stroke-linecap="round" fill="none"/></svg>'};
+  const APPS=[['set','Réglages','linear-gradient(#aab2bf,#6b7380)'],['opt','Option','linear-gradient(#ffb347,#f0561d)'],['msg','Messages','linear-gradient(#62e87a,#1fa83d)'],['bnk','Banque','linear-gradient(#58a9ff,#1f5fd8)'],['shp','Shop','linear-gradient(#c084fc,#7e22ce)'],['rad','Radio','linear-gradient(#ff6a6a,#d41f3a)'],['sne','SoNe','linear-gradient(#2dd4bf,#0f766e)']];
   home.innerHTML='<div id="pgrid">'+APPS.map(a=>'<button class="papp" data-a="'+a[0]+'"><div class="pic" style="background:'+a[2]+'">'+IC[a[0]]+'</div><span>'+a[1]+'</span></button>').join('')+'</div>';
   const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
 
@@ -5976,7 +5992,7 @@ document.querySelectorAll('#dock button[data-m]').forEach(b=>b.onclick=()=>openM
   function showHome(){view='home';closeAppMod();app.classList.remove('on');home.classList.remove('hid');}
   function openApp(id){
     home.classList.add('hid');app.classList.add('on');
-    if(id==='set')showSettings();else if(id==='shp')showShop();else if(id==='opt')showOptions();else if(id==='bnk')showBank();else if(id==='rad')showRadio();else showList();}
+    if(id==='set')showSettings();else if(id==='shp')showShop();else if(id==='opt')showOptions();else if(id==='bnk')showBank();else if(id==='rad')showRadio();else if(id==='sne')showSone();else showList();}
   home.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.papp');if(b)openApp(b.dataset.a);});
   $('phbar').addEventListener('click',showHome);
   back.addEventListener('click',()=>{if(view==='chat')showList();else showHome();});
@@ -5993,8 +6009,46 @@ document.querySelectorAll('#dock button[data-m]').forEach(b=>b.onclick=()=>openM
     let np=0;try{np=people.length;}catch(_){}
     const rows=[['⭐','Niveau',Math.max(1,starLevel())+' ★'],['💰','Argent',fmt(S.money)],['🏦','Dette',fmt(S.debt||0)],['📅','Jour',String(S.day)+' / mois '+String(S.month)],['🏕️','Bâtiments',String(S.buildings.length)],['👥','Vacanciers présents',String(np)]];
     const lst=mk('div','plist');rows.forEach(r=>{const d=mk('div','prow');d.append(mk('span','',r[0]+' '+r[1]),mk('b','',r[2]));lst.append(d);});cont.append(lst);
-    cont.append(mk('div','pnote','Astuce : appuie sur P pour ranger le téléphone.'));}
+    {const cc=mk('div','pcard');cont.append(cc);campCtl(cc,showSettings);}cont.append(mk('div','pnote','Astuce : appuie sur P pour ranger le téléphone.'));}
 
+
+  /* --- SoNe : télécommande du camping (lampadaires, poteaux, écrans pub, piscines & jeux) + ouverture du camping --- */
+  function sneChange(k,v,msg){sne()[k]=v;save();toast(msg);try{play(900,.08);}catch(_){}document.dispatchEvent(new Event('sne-update'));}
+  function sneSeg(c,key,opts){const s=sne(),sg=mk('div','pseg');
+    opts.forEach(o=>{const b=mk('button',s[key]===o[0]?'on':'',o[1]);b.addEventListener('click',()=>{sneChange(key,o[0],o[2]);showSone();});sg.append(b);});c.append(sg);}
+  function campCtl(c,again){const s=sne();
+    c.append(mk('b','','🏕️ Ouverture du camping'),mk('small','pmut',s.camp==='closed'?'🔒 Fermé : plus aucun nouveau vacancier n’arrive (ceux déjà présents finissent leur séjour).':'🟢 Ouvert : les vacanciers arrivent normalement.'));
+    const sg=mk('div','pseg');
+    [['open','🟢 Ouvert','🟢 Le camping est ouvert'],['closed','🔒 Fermé','🔒 Le camping est fermé : plus de nouveaux vacanciers']].forEach(o=>{
+      const b=mk('button',s.camp===o[0]?'on':'',o[1]);b.addEventListener('click',()=>{sneChange('camp',o[0],o[2]);again();});sg.append(b);});c.append(sg);}
+  function showSone(){
+    view='sne';ttl.textContent='🔌 SoNe';back.style.visibility='visible';
+    const keep=cont.scrollTop;cont.innerHTML='';const s=sne();
+    const card=(title,info)=>{const c=mk('div','pcard');c.append(mk('b','',title));if(info)c.append(mk('small','pmut',info));cont.append(c);return c;};
+    const nb=f=>S.buildings.filter(f).length;
+    const top=mk('div','pcard');top.append(mk('b','','Télécommande du camping'),mk('small','pmut','Pilote tout le camping depuis ton téléphone.'));cont.append(top);
+    // lampadaires
+    const nl=nb(b=>b.t==='lamp'||b.t==='lampF');
+    let c=card('💡 Lampadaires',nl?(nl+' lampadaire(s) · '+(s.lamp==='on'?'allumés en permanence':s.lamp==='off'?'éteints en permanence':'auto : allumés la nuit ('+(nightF>.05?'allumés':'éteints')+' en ce moment)')):'Aucun lampadaire : construis-en dans Construire › Déco.');
+    sneSeg(c,'lamp',[['on','💡 Allumer','💡 Lampadaires allumés'],['off','🌑 Éteindre','🌑 Lampadaires éteints'],['auto','🤖 Auto','🤖 Lampadaires en automatique : ils s’allument la nuit']]);
+    // poteaux
+    const nbo=nb(b=>b.t==='bollard'),nd=nb(b=>b.t==='bollard'&&b.dn);
+    c=card('🚧 Poteaux (bornes escamotables)',nbo?(nbo+' poteau(x) · '+nd+' baissé(s) · auto : baissés le jour, remontés la nuit'):'Aucune borne escamotable : construis-en dans Construire › Déco.');
+    sneSeg(c,'boll',[['down','⬇️ Baisser','⬇️ Tous les poteaux sont baissés'],['up','⬆️ Remonter','⬆️ Tous les poteaux sont remontés'],['auto','🤖 Auto','🤖 Poteaux en automatique : baissés le jour, remontés la nuit']]);
+    // écrans publicitaires
+    const na=nb(b=>b.t==='adscreen'||b.t==='adkiosk');
+    c=card('📺 Écrans publicitaires',na?(na+' écran(s) · '+(s.ads==='off'?'éteints':'allumés')):'Aucun écran publicitaire : construis-en dans Construire › Déco.');
+    sneSeg(c,'ads',[['on','📺 Allumer','📺 Écrans publicitaires allumés'],['off','⚫ Éteindre','⚫ Écrans publicitaires éteints']]);
+    // piscines & jeux
+    const ni=nb(b=>['pool','aqua','slide','playground','tennis','foot','pingpong','bikerent','pedcab','rink','fountain','volley'].indexOf(b.t)>=0);
+    c=card('🏊 Piscines & jeux',ni?(ni+' équipement(s) · '+(s.act==='closed'?'fermés : personne n’y va':'ouverts')):'Aucune piscine ni aucun jeu pour l’instant.');
+    sneSeg(c,'act',[['open','🟢 Ouvrir','🟢 Piscines et jeux ouverts'],['closed','🔒 Fermer','🔒 Piscines et jeux fermés']]);
+    // wifi
+    const wf=S.techs.includes('wifi');
+    c=card('📶 Wifi du camping',wf?'✅ Wifi Premium : le réseau marche à merveille, plus aucune plainte !':'⚠️ Wifi standard : des vacanciers se plaignent du réseau. La recherche « Wifi Premium » règle le problème.');
+    if(!wf){const b=mk('button','pbtn','🔬 Ouvrir la recherche');b.addEventListener('click',()=>{closePhone();openMod('research');});c.append(b);}
+    cont.append(mk('div','pnote','Le camping s’ouvre et se ferme dans Réglages et Option.'));
+    cont.scrollTop=keep;}
 
   /* --- Shop : boosts (impossible de les acheter avec de l'argent) --- */
   function showShop(){
@@ -6034,7 +6088,7 @@ document.querySelectorAll('#dock button[data-m]').forEach(b=>b.onclick=()=>openM
     let c=card();
     c.append(B('⬅ Retour au salon','',()=>{closePhone();try{INS.lobby();}catch(_){}}));
     c.append(B('❓ Refaire le tuto','alt',()=>{closePhone();openMod('opts');const t=[...$('mb').querySelectorAll('button')].find(x=>x.querySelector('.tqm'));if(t)t.click();else closeMod();}));
-    sec('Camping');c=card();c.append(mk('small','pmut','Le jeu se sauvegarde automatiquement chaque jour.'));
+    sec('Ouverture');c=card();campCtl(c,showOptions);sec('Camping');c=card();c.append(mk('small','pmut','Le jeu se sauvegarde automatiquement chaque jour.'));
     const ni=mk('input','pinp');ni.maxLength=24;ni.value=S.name||'';ni.placeholder='Nom du camping';
     const ren=()=>{const v=ni.value.trim().slice(0,24);if(!v){toast('Le nom ne peut pas être vide');return;}S.name=v;try{drawSign();}catch(_){}save();toast('🏷️ Camping renommé : '+v);};
     ni.addEventListener('keydown',e=>{if(e.key==='Enter')ren();});c.append(ni,B('✏️ Renommer','',ren),B('💾 Sauvegarder maintenant','alt',()=>{try{saveNow();}catch(_){save();}toast('Sauvegardé !');}));
@@ -6804,7 +6858,7 @@ function volleyClean(a,p){
 /* --- PNJ qui s'arrêtent regarder les panneaux publicitaires --- */
 function lookStart(p,fb){
   const pp=p.m.position;let best=null,bd=18;
-  if(fb&&(fb.eo||fb.t==='campmap')&&meshes.get(fb.id))best=fb;else S.buildings.forEach(b=>{if((b.t==='adscreen'||b.t==='adkiosk')&&b.eo&&meshes.get(b.id)){const d=Math.hypot(b.x-pp.x,b.z-pp.z);if(d<bd){bd=d;best=b;}}});
+  if(fb&&(fb.eo||fb.t==='campmap')&&meshes.get(fb.id))best=fb;else S.buildings.forEach(b=>{if((b.t==='adscreen'||b.t==='adkiosk')&&b.eo&&!sneAdsOff()&&meshes.get(b.id)){const d=Math.hypot(b.x-pp.x,b.z-pp.z);if(d<bd){bd=d;best=b;}}});
   if(!best)return false;
   const dist=best.t==='adscreen'?4.5:best.t==='campmap'?2.7:2.6,q=bLoc(best,(Math.random()-.5)*(best.t==='campmap'?2.4:1.4),dist);
   p.enter=null;p.route=[];
@@ -6974,7 +7028,7 @@ function pickTarget(p){
     if(ld!==p){if(!ld.dest||p.done===ld.dest){p.route=[];return;}
       p.done=ld.dest;p.dest=ld.dest;p.enter=ld.dest.enter;const r2=route(p.node,ld.dest.node);p.route=r2||[];if(!r2)p.enter=null;p.todo=r2?(ld.dest.todo||null):null;return;}}
   const _nt=performance.now();if(!pickTarget._c||_nt-pickTarget._t>1500){pickTarget._t=_nt;pickTarget._c=S.buildings.filter(b=>b.cn!==false&&!uOff(b)&&['pool','aqua','restaurant','pizzeria','creperie','grocery','sanitary','tennis','slide','playground','paillote','foot','pedcab','barbar','tabterr','tabpara','fountain','binbench','swingbench','campmap','binwood','binmetal','reception','rink','pingpong','bikerent'].includes(b.t)&&!(b.t==='rink'&&!rinkOpen(b))&&!(b.t==='reception'&&!(S.staff.rec>0))&&!(b.t==='pedcab'&&!pedFree(b))&&!(b.t==='bikerent'&&(b.bu||0)>=4)&&!(b.t==='pingpong'&&PPM.has(b))&&!(b.t==='slide'&&b.br)&&!((b.t==='pool'||b.t==='slide')&&(b.iq<12||b.il<15))&&!(RESTO.includes(b.t)&&!restoOk())&&!(['barbar','tabterr','tabpara'].includes(b.t)&&!dineOk(b)));
-    pickTarget._p=S.buildings.filter(b=>(b.t==='adscreen'||b.t==='adkiosk')&&b.eo&&meshes.get(b.id));
+    pickTarget._p=S.buildings.filter(b=>(b.t==='adscreen'||b.t==='adkiosk')&&b.eo&&!sneAdsOff()&&meshes.get(b.id));
     pickTarget._s=S.buildings.filter(b=>['banner','pool','aqua','fountain','lodge','chalet','rink','playground','paillote','restaurant','tennis','foot'].includes(b.t)&&meshes.get(b.id)&&meshes.get(b.id).userData.pop===undefined);}
   const cons=pickTarget._c.slice();
   const rsz=cons.filter(q=>q.t==='restaurant');cons.push(...rsz,...rsz);const aqz=cons.filter(q=>q.t==='aqua');cons.push(...aqz,...aqz);
@@ -7376,6 +7430,7 @@ const OCC_TARGET=.98;
 function occStat(){let n=0,k=0;S.buildings.forEach(b=>{if(def(b.t).acc&&b.cn!==false){n++;if(b.st==='occ'||b.st==='res')k++;}});return {n:n,k:k,need:Math.ceil(OCC_TARGET*n)};}
 function occNeed(){if(!OCC_TARGET)return false;const o=occStat();return o.n>0&&o.k<o.need;}
 function arrivalsTick(){
+  if(S.sone&&S.sone.camp==='closed')return;   // camping fermé (SoNe) : plus aucun nouveau vacancier
   try{chgArrivals();}catch(e){}
   if(OCC_TARGET){const o=occStat();
     if(o.n>0&&o.k<o.need&&cars.length<30){
@@ -7394,7 +7449,7 @@ function badgeOf(b){if(b.cn===false)return null;if(RESTO.includes(b.t)&&!restoOk
   if(def(b.t).acc)return {free:0x22c55e,res:0x60a5fa,occ:0x3b82f6,dirty:0x92400e,cleaning:0xfacc15}[b.st||'free'];
   return null;
 }
-function stTxt(b){if(b.t==='fountain'&&b.shut)return ' — 🔒 Fermée';if(!def(b.t).acc&&uOff(b))return ' — ⛔ Hors service : '+(WU[b.t]&&!b.wo?'eau ':'')+(EU[b.t]&&!b.eo?'électricité ':'')+'manquante';if(b.cn===false)return ' — ⛔ Inaccessible : pas relié à un chemin piéton, ou muré sans porte (inactif)';if(RESTO.includes(b.t)&&!restoOk())return ' — ⛔ Fermé : il faut au moins 1 serveur et 1 cuisinier';
+function stTxt(b){if(sneClosed(b))return ' — 🔒 Fermé (SoNe)';if(b.t==='fountain'&&b.shut)return ' — 🔒 Fermée';if(!def(b.t).acc&&uOff(b))return ' — ⛔ Hors service : '+(WU[b.t]&&!b.wo?'eau ':'')+(EU[b.t]&&!b.eo?'électricité ':'')+'manquante';if(b.cn===false)return ' — ⛔ Inaccessible : pas relié à un chemin piéton, ou muré sans porte (inactif)';if(RESTO.includes(b.t)&&!restoOk())return ' — ⛔ Fermé : il faut au moins 1 serveur et 1 cuisinier';
   if(BRK.includes(b.t))return b.br?(b.fx?' — 🔧 réparation en cours':' — ⚠️ EN PANNE'):' — ✅ en service';
   if(def(b.t).acc)return ' — '+{free:'🟢 Libre',res:'🔵 Réservé',occ:'🔵 Occupé ('+b.left+' nuit(s))'+famTxt(b),dirty:'🟤 À nettoyer',cleaning:'🟡 Nettoyage en cours'}[b.st||'free'];
   return '';
@@ -7510,11 +7565,11 @@ rebuildNet();
 }
 function lampTick(){try{rockTick();}catch(e){}
   const lamps=[];meshes.forEach(m=>{if(m.userData.bulb)lamps.push(m);});fixedLamps.forEach(m=>lamps.push(m));
-  const night=nightF>.05,lit=m=>night&&m.userData.b&&m.userData.b.eo;
-  lamps.forEach(m=>{const u=m.userData,on=lit(m);u.bulb.material.color.setHex(on?0xfff2b0:0xd6c98f);u.glow.visible=on;u.glow.material.opacity=nightF*.9;
-    if(u.ups)u.ups.forEach(o=>o.material.color.setHex(on?0xfff2b0:0x6b6b55));if(u.halo){u.halo.visible=on;u.halo.material.opacity=nightF*.6;}});
+  const night=nightF>.05,SL=sne().lamp,isL=m=>{const b=m.userData.b;return !!b&&(b.t==='lamp'||b.t==='lampF');},lk=m=>isL(m)?(SL==='on'?true:SL==='off'?false:night):night,nfOf=m=>(isL(m)&&SL==='on')?Math.max(nightF,.55):nightF,lit=m=>lk(m)&&m.userData.b&&m.userData.b.eo;
+  lamps.forEach(m=>{const u=m.userData,on=lit(m);u.bulb.material.color.setHex(on?0xfff2b0:0xd6c98f);u.glow.visible=on;u.glow.material.opacity=nfOf(m)*.9;
+    if(u.ups)u.ups.forEach(o=>o.material.color.setHex(on?0xfff2b0:0x6b6b55));if(u.halo){u.halo.visible=on;u.halo.material.opacity=nfOf(m)*.6;}});
   lamps.splice(0,lamps.length,...lamps.filter(lit));lamps.sort((a,b)=>Math.hypot(a.position.x-target.x,a.position.z-target.z)-Math.hypot(b.position.x-target.x,b.position.z-target.z));
-  lampLights.forEach((L,i)=>{const m=lamps[i];if(m){const r=m.rotation.y;const lo=m.userData.lo===undefined?.8:m.userData.lo;L.position.set(m.position.x+Math.cos(r)*lo,m.userData.ly||3.4,m.position.z-Math.sin(r)*lo);L.intensity=nightF*(m.userData.li||1.4);}else L.intensity=0;});
+  lampLights.forEach((L,i)=>{const m=lamps[i];if(m){const r=m.rotation.y;const lo=m.userData.lo===undefined?.8:m.userData.lo;L.position.set(m.position.x+Math.cos(r)*lo,m.userData.ly||3.4,m.position.z-Math.sin(r)*lo);L.intensity=nfOf(m)*(m.userData.li||1.4);}else L.intensity=0;});
 }
 function soundTick(){
   if(!ac||!master||!ambG)return;const now=ac.currentTime,tx=target.x,tz=target.z;
@@ -9113,7 +9168,7 @@ const avgK=kn?sk/kn:100;{const ss=secStats();K.exN=ss.ex;K.secCov=(ss.ex&&ss.n)?
   if(!d.acc&&!ROAD.includes(t)&&b.ic<28&&S.staff.clean>0&&b.st!=='dirty'&&b.st!=='cleaning')b.st='dirty';});
  S.paths.forEach(p=>{if(p.ik===undefined)p.ik=100;p.ik=cl(p.ik-.03*hrs);});}
 function status(b){const d=def(b.t);
- if(b.cn===false)return['⛔','Inaccessible',RD];if(!d.acc&&uOff(b))return['⛔','Hors service (eau/électricité)',RD];
+ if(b.cn===false)return['⛔','Inaccessible',RD];if(sneClosed(b))return['🔒','Fermé (SoNe)',RD];if(!d.acc&&uOff(b))return['⛔','Hors service (eau/électricité)',RD];
  if(RESTO.includes(b.t)&&!restoOk())return['⛔','Fermé : manque de personnel',RD];
  if(BRK.includes(b.t)&&b.br)return['🔧',b.fx?'Réparation en cours':'En panne',RD];
  if(b.st==='cleaning')return['🧽','Nettoyage en cours',Y];
@@ -9413,6 +9468,95 @@ function stMusic(dist,si){if(!ac)return;
   const M=STMUS[si]||STMUS[0],G=STG[M[1]]||STG.pop,st=15/M[0];
   if(STM.si!==si||STM.next<now-.25){STM.next=now+.05;STM.n=0;STM.si=si;}
   while(STM.next<now+.15){stStep(STM.n++,STM.next,M,G);STM.next+=st;}}
+/* ===== SoNe : moteur (poteaux auto, plaintes Wifi, bouton téléphone, vue aérienne après 5 min sans bouger) ===== */
+(function(){
+if(spectate)return;
+const sc=$('sneClosed');
+function ui(){sc.style.display=(S.sone&&S.sone.camp==='closed')?'block':'none';}
+$('phb').onclick=()=>{dispatchEvent(new KeyboardEvent('keydown',{key:'p',code:'KeyP'}));dispatchEvent(new KeyboardEvent('keyup',{key:'p',code:'KeyP'}));};
+
+/* --- poteaux : baisser / remonter / automatique (baissés le jour, remontés la nuit) --- */
+let lastAuto;
+function boll(force){
+  const s=sne(),B=S.buildings.filter(b=>b.t==='bollard');if(!B.length)return;
+  let ch=0;const set=(b,dn)=>{if(!!b.dn!==dn){if(dn)b.dn=1;else delete b.dn;ch++;}};
+  if(s.boll==='down'){B.forEach(b=>set(b,true));lastAuto=undefined;}
+  else if(s.boll==='up'){B.forEach(b=>set(b,false));lastAuto=undefined;}
+  else{const ph=nightF>.5?'night':'day';
+    if(lastAuto===undefined&&!force){lastAuto=ph;}
+    else if(force||ph!==lastAuto){lastAuto=ph;B.forEach(b=>set(b,ph==='day'));}}
+  if(ch)save();
+}
+document.addEventListener('sne-update',()=>{ui();boll(true);});
+
+/* --- plaintes Wifi tant que la recherche « Wifi Premium » n’est pas faite --- */
+const BAD=['Pas de réseau ici… 📵','Le wifi du camping rame trop !','Impossible de lancer ma vidéo 😤','Pas de réseau, c’est une catastrophe !','Un camping sans bon wifi… sérieux ?','Mon téléphone ne capte rien ici 📶'];
+const GOOD=['Ce wifi est incroyable ! 📶','Le réseau est ultra rapide ici !','Même en vidéo, ça ne coupe jamais 👌','Wifi premium : je valide ! 😍'];
+let nx=Date.now()+25000,nt=0,ng=Date.now()+60000;
+function chat(){
+  if(S.speed<=0||document.hidden)return;
+  const now=Date.now(),vis=people.filter(p=>p.m&&p.m.parent&&p.m.visible);if(!vis.length)return;
+  const near=vis.filter(p=>camera.position.distanceTo(p.m.position)<45),pool=near.length?near:vis,p=pool[Math.random()*pool.length|0];
+  if(!S.techs.includes('wifi')){
+    if(now<nx)return;nx=now+35000+Math.random()*45000;
+    const tx=BAD[Math.random()*BAD.length|0];
+    try{say(p.m,tx,4.5,'#ef4444');}catch(e){}
+    if(now-nt>70000){nt=now;toast('📶 Plainte d’un vacancier : « '+tx+' » — la recherche « Wifi Premium » règle ça.');}
+  }else{
+    if(now<ng)return;ng=now+90000+Math.random()*90000;
+    try{say(p.m,GOOD[Math.random()*GOOD.length|0],3.5,'#22c55e');}catch(e){}
+  }
+}
+
+/* --- vue aérienne : après 5 min sans bouger, la caméra tourne autour du camping ; n’importe quelle touche = on reprend le contrôle --- */
+const IDLE=5*60*1000;let idleT=Date.now(),aer=null,back=null,raf=0,lt=0,lastExit=0;
+function busy(){
+  const b=document.body.classList;
+  if(b.contains('lobby')||b.contains('pnj')||b.contains('cin')||b.contains('aerial'))return true;
+  if(drop||pnj||placing||pathMode||linkMode||document.hidden)return true;
+  if($('mod').style.display==='flex'||$('phone').classList.contains('on'))return true;
+  const st=$('start');if(st&&getComputedStyle(st).display!=='none')return true;
+  const tu=document.getElementById('tut');if(tu&&tu.classList.contains('on'))return true;
+  return false;
+}
+function enter(){
+  back={x:target.x,y:target.y,z:target.z,r:radius,p:phi,th:theta};
+  const P=S.parcels.filter(p=>p.owned);let cx=EX,cz=0,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+  if(P.length){cx=0;cz=0;P.forEach(p=>{cx+=(p.minX+p.maxX)/2;cz+=(p.minZ+p.maxZ)/2;x0=Math.min(x0,p.minX);x1=Math.max(x1,p.maxX);z0=Math.min(z0,p.minZ);z1=Math.max(z1,p.maxZ);});cx/=P.length;cz/=P.length;}
+  const span=Math.max(x1-x0,z1-z0,80);
+  aer={t:0,cx:cx,cz:cz,r:Math.max(150,Math.min(320,span*1.15+110)),th0:theta};
+  lt=0;document.body.classList.add('aerial');raf=requestAnimationFrame(loop);
+}
+function loop(ts){
+  if(!aer)return;raf=requestAnimationFrame(loop);
+  const dt=Math.min(.1,(ts-(lt||ts))/1000);lt=ts;aer.t+=dt;
+  const k=Math.min(1,aer.t/3.5),e=k*k*(3-2*k),ph=.82+.07*Math.sin(aer.t*.12);
+  target.set(back.x+(aer.cx-back.x)*e,back.y*(1-e),back.z+(aer.cz-back.z)*e);
+  radius=back.r+(aer.r-back.r)*e;phi=back.p+(ph-back.p)*e;theta=aer.th0+aer.t*.045;
+  updCam();
+}
+function exit(){
+  if(!aer)return;aer=null;cancelAnimationFrame(raf);lastExit=Date.now();idleT=Date.now();
+  document.body.classList.remove('aerial');
+  const f={x:target.x,y:target.y,z:target.z,r:radius,p:phi,th:theta},b=back,t0=performance.now(),PI2=Math.PI*2;
+  const dth=(((b.th-f.th+Math.PI)%PI2)+PI2)%PI2-Math.PI;
+  (function rs(){const k=Math.min(1,(performance.now()-t0)/900),e=k*k*(3-2*k);
+    target.set(f.x+(b.x-f.x)*e,f.y+(b.y-f.y)*e,f.z+(b.z-f.z)*e);radius=f.r+(b.r-f.r)*e;phi=f.p+(b.p-f.p)*e;theta=f.th+dth*e;updCam();
+    if(k<1&&!aer)requestAnimationFrame(rs);})();
+}
+const act=e=>{if(aer){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();exit();}else idleT=Date.now();};
+['keydown','pointerdown','mousedown','touchstart'].forEach(ev=>addEventListener(ev,act,{capture:true,passive:false}));
+addEventListener('wheel',act,{capture:true,passive:false});
+['pointermove','keyup','touchmove'].forEach(ev=>addEventListener(ev,()=>{if(!aer)idleT=Date.now();},{capture:true,passive:true}));
+['pointerup','mouseup','touchend','click'].forEach(ev=>addEventListener(ev,e=>{if(Date.now()-lastExit<500){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}},true));
+document.addEventListener('visibilitychange',()=>{idleT=Date.now();});
+
+setInterval(()=>{
+  try{ui();boll(false);chat();}catch(e){}
+  if(!aer&&Date.now()-idleT>=IDLE&&!busy())enter();
+},1000);
+ui();
+})();
 /* ===== TUTO DU PATRON : patron animé + main qui guide, à chaque nouveau camping ===== */
 (function(){
 if(spectate)return;
@@ -9439,6 +9583,8 @@ const STEPS=[
 {x:()=>'Maintenant les prix ! Ouvrez le menu Tarifs.',g:()=>({r:D('#dock [data-m="pricing"]'),h:'👉 Cliquez sur Tarifs'}),w:()=>modOn('Tarifs'),e:()=>{if(netView)toggleNet();}},
 {x:()=>'Chaque vacancier paie le tarif : une famille de 4 paie 4 fois. Trop cher et les clients partent, dès 90 % du maximum ils manifestent. Plus vous avez de loisirs, plus ils tolèrent vos prix.',g:()=>({r:D('#mb input[data-t="tent"]')||D('#mb .card'),h:'👉 Glissez le curseur pour essayer'}),d:()=>closeMod()},
 {x:()=>'Trois autres menus à garder en tête : 🔬 Recherche débloque piscine, restaurant et réseaux, ⭐ Étoiles donne vos objectifs, 🏦 Banque prête de l’argent si la trésorerie est basse.',g:()=>({r:D('#dock [data-m="research"]')})},
+{x:()=>mobUI?'Un dernier outil : votre téléphone ! Touchez le bouton 📱 Téléphone en bas de l’écran pour le sortir de votre poche. Essayez maintenant !':'Un dernier outil : votre téléphone ! Pour le sortir de votre poche, appuyez sur la touche P de votre clavier (ou cliquez sur le bouton 📱 Téléphone en bas). Essayez maintenant !',g:()=>({r:D('#phb'),h:mobUI?'👉 Touchez 📱 Téléphone':'👉 Appuyez sur P (ou cliquez sur 📱)'}),w:()=>$('phone').classList.contains('show')},
+{x:()=>'Il est verrouillé : glissez le bas de l’écran vers le haut pour le déverrouiller. Vous y trouverez la Banque, les Messages, la Radio… et SoNe, la télécommande du camping : lampadaires, poteaux, écrans publicitaires, piscines et jeux. Pour le ranger, appuyez de nouveau sur P.',g:()=>({r:D('#pscreen'),h:'📱 Glissez vers le haut pour déverrouiller'}),d:()=>{if($('phone').classList.contains('show')){dispatchEvent(new KeyboardEvent('keydown',{key:'p',code:'KeyP'}));dispatchEvent(new KeyboardEvent('keyup',{key:'p',code:'KeyP'}));}}},
 {x:()=>'Vous savez tout ! Reliez chaque bâtiment à un chemin piéton, surveillez l’eau et le courant, et le camping suivra. Bonne chance !',btn:'Continuer'}
 ];
 function say(s){clearInterval(typ);let i=0;tt.textContent='';box.classList.add('talk');typ=setInterval(()=>{i+=2;tt.textContent=s.slice(0,i);if(i%6===0)play(460+(i%5)*45,.025);if(i>=s.length){clearInterval(typ);tt.textContent=s;box.classList.remove('talk');}},24);}
