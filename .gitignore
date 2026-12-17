@@ -3,3 +3,4 @@ dist/
 .env
 game/vendor/
 *.log
+game/*.mp4
