@@ -6155,9 +6155,10 @@ let linkMode=null,netView=false,lastX='',isz=3,labT=0;
 const PPN=3; // le tarif de référence correspond à un logement de 3 personnes : chaque vacancier paie tarif/3 par nuit
 function payOf(b){let p=S.pricing[b.t]||def(b.t).price;if(fxOn('price'))p*=2;if(!b.wo)p*=.75;if(!b.eo)p*=.75;return Math.round(p/PPN*((b.fam&&b.fam.n)||PPN));}
 /* ===== SoNe : état de la télécommande du camping (sauvegardé dans S.sone) ===== */
-function sne(){var s=S.sone;if(!s||typeof s!=='object')s=S.sone={};if(!s.lamp)s.lamp='auto';if(!s.boll)s.boll='auto';if(!s.ads)s.ads='on';if(!s.act)s.act='open';if(!s.camp)s.camp='open';return s;}
+function sne(){var s=S.sone;if(!s||typeof s!=='object')s=S.sone={};if(!s.lamp)s.lamp='auto';if(typeof s.lb!=='number')s.lb=50;if(!s.boll)s.boll='auto';if(!s.ads)s.ads='on';if(!s.act)s.act='open';if(!s.camp)s.camp='open';return s;}
 function sneClosed(b){return !!(S.sone&&S.sone.act==='closed'&&['pool','aqua','slide','playground','tennis','foot','pingpong','bikerent','pedcab','rink','fountain','volley'].indexOf(b.t)>=0);}
 function sneAdsOff(){return !!(S.sone&&S.sone.ads==='off');}
+function lampBr(){var v=sne().lb;v=Math.max(0,Math.min(100,+v));return v<=50?v/50:1+(v-50)/50*1.2;}
 function sneLampOn(){var m=S.sone&&S.sone.lamp;return m==='on'?true:m==='off'?false:nightF>.05;}
 function uOff(b){return !!((b.t==='fountain'&&b.shut)||sneClosed(b)||(WU[b.t]&&!b.wo)||(EU[b.t]&&!b.eo));}
 function actOf(b){if(sneClosed(b))return 0;if(b.t==='pump')return 1;if(b.t==='rink')return b.rkClosed?2.5:.6;if(b.t==='fountain')return b.shut?0:1;return def(b.t).acc?(b.st==='occ'?(b.fam?.6+b.fam.n*.133:1):.25):.4+Math.min(.6,people.length/40);}
@@ -6594,6 +6595,13 @@ document.querySelectorAll('#dock button[data-m]').forEach(b=>b.onclick=()=>openM
     const nl=nb(b=>b.t==='lamp'||b.t==='lampF');
     let c=card('💡 Lampadaires',nl?(nl+' lampadaire(s) · '+(s.lamp==='on'?'allumés en permanence':s.lamp==='off'?'éteints en permanence':'auto : allumés la nuit ('+(nightF>.05?'allumés':'éteints')+' en ce moment)')):'Aucun lampadaire : construis-en dans Construire › Déco.');
     sneSeg(c,'lamp',[['on','💡 Allumer','💡 Lampadaires allumés'],['off','🌑 Éteindre','🌑 Lampadaires éteints'],['auto','🤖 Auto','🤖 Lampadaires en automatique : ils s’allument la nuit']]);
+    if(nl){const lc=card('🔆 Luminosité des lampadaires','Au centre = normal. Glisse vers la gauche pour baisser, vers la droite pour augmenter.');
+      const lab=mk('b','','');const upd=()=>{const v=Math.round(sne().lb);lab.textContent=v===50?'Normal (100 %)':(v<50?'Plus faible : ':'Plus fort : ')+(v*2)+' %';};upd();
+      const r=mk('input','');r.type='range';r.min=0;r.max=100;r.step=1;r.value=sne().lb;r.style.cssText='width:100%;accent-color:#58b947;margin:6px 0';
+      r.addEventListener('input',()=>{sne().lb=+r.value;if(Math.abs(r.value-50)<=2){r.value=50;sne().lb=50;}upd();});
+      r.addEventListener('change',()=>{save();});
+      const rb=mk('button','pbtn','↺ Remettre normal');rb.addEventListener('click',()=>{sneChange('lb',50,'💡 Luminosité des lampadaires : normal');showSone();});
+      lc.append(lab,r,rb);}
     // poteaux
     const nbo=nb(b=>b.t==='bollard'),nd=nb(b=>b.t==='bollard'&&b.dn);
     c=card('🚧 Poteaux (bornes escamotables)',nbo?(nbo+' poteau(x) · '+nd+' baissé(s) · auto : baissés le jour, remontés la nuit'):'Aucune borne escamotable : construis-en dans Construire › Déco.');
@@ -6846,7 +6854,9 @@ $('mute').onclick=()=>{if(!master)return;master.gain.value=master.gain.value?0:1
 document.querySelectorAll('.sp button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.sp button').forEach(x=>x.classList.remove('on'));b.classList.add('on');S.speed=+b.dataset.s;
 });
-function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('toasts').appendChild(t);setTimeout(()=>t.remove(),3500);}
+function toast(m){const box=$('toasts');
+  for(const e of box.children){if(e._m===m){e._n=(e._n||1)+1;e.textContent=m+' ×'+e._n;clearTimeout(e._t);e._t=setTimeout(()=>e.remove(),3500);e.style.animation='none';void e.offsetWidth;e.style.animation='';return;}}
+  const t=document.createElement('div');t.className='toast';t.textContent=m;t._m=m;box.appendChild(t);t._t=setTimeout(()=>t.remove(),3500);}
 
 /* ---------- AUDIO simple ---------- */
 let ac=null,master=null;
@@ -7932,9 +7942,17 @@ function carArrived(c){
     if(S.buildings.includes(c.acc)){c.acc.st='occ';c.acc.left=c.nights;c.acc.fam=c.fam||newFam();syncPeople();}else startLeave(c);}
   else{scene.remove(c.m);const _ci=cars.indexOf(c);if(_ci>=0)cars.splice(_ci,1);}
 }
+/* feux de détresse : voitures arrêtées sur la route (barrière, file d'attente, obstacle) */
+function carHaz(c,on){const u=c.m.userData;let g=u.hz;
+  if(!on&&!g)return;
+  if(!g){if(c.tow)return;const sp=CAR_T[u.type]||CAR_T.berline,L=sp.L,W=sp.W;g=new THREE.Group();
+    const mat=new THREE.MeshBasicMaterial({color:0xffa31a,toneMapped:false});
+    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(q=>{const b=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),mat);b.position.set(q[0]*(L/2-.06),.78,q[1]*(W/2-.2));b.userData.noShadow=1;b.raycast=()=>{};g.add(b);});
+    g.visible=false;c.m.add(g);u.hz=g;}
+  g.visible=!!on&&Math.floor(performance.now()/380)%2===0;}
 function carsTick(sdt){
-  for(let k=cars.length-1;k>=0;k--){const c=cars[k];if(!c||c.state==='parked')continue;const p=c.m.position;
-    if(c.state==='wait'){c.t+=sdt;
+  for(let k=cars.length-1;k>=0;k--){const c=cars[k];if(!c)continue;if(c.state==='parked'){if(c.m&&c.m.userData.hz)c.m.userData.hz.visible=false;continue;}const p=c.m.position;
+    if(c.state==='wait'){c.t+=sdt;carHaz(c,true);
       const hasRec=S.staff.rec>0&&S.buildings.some(b=>b.t==='reception');
       if(!c.ok){
         if(Date.now()-(carsTick.h||0)>25000&&!(S.staff.gdn>0)){carsTick.h=Date.now();toast('🚧 Barrière fermée : reste appuyé sur E 3 s devant la voiture (60 s max) — ou recherche « Gardien » et embauche-en un.');}
@@ -7970,7 +7988,7 @@ function carsTick(sdt){
       if(dist<(last?1:2.2)){c.i++;if(c.i>=c.path.length){carArrived(c);continue;}}
       else{let df=Math.atan2(-dz,dx)-c.h;df=Math.atan2(Math.sin(df),Math.cos(df));c.h+=Math.max(-3.2*sdt,Math.min(3.2*sdt,df));
         if(go){const sp=c.sp*(Math.abs(df)>1?.5:1)*(Math.abs(c.ov||0)>.4?.6:1);p.x+=Math.cos(c.h)*sp*sdt;p.z-=Math.sin(c.h)*sp*sdt;}}}
-    c.m.rotation.y=c.h;
+    c.m.rotation.y=c.h;carHaz(c,!go);
   }
 }
 
@@ -8295,9 +8313,9 @@ rebuildNet();
 }
 function lampTick(){try{rockTick();}catch(e){}
   const lamps=[];meshes.forEach(m=>{if(m.userData.bulb)lamps.push(m);});fixedLamps.forEach(m=>lamps.push(m));
-  const night=nightF>.05,SL=sne().lamp,isL=m=>{const b=m.userData.b;return !!b&&(b.t==='lamp'||b.t==='lampF');},lk=m=>isL(m)?(SL==='on'?true:SL==='off'?false:night):night,nfOf=m=>(isL(m)&&SL==='on')?Math.max(nightF,.55):nightF,lit=m=>lk(m)&&m.userData.b&&m.userData.b.eo;
-  lamps.forEach(m=>{const u=m.userData,on=lit(m);u.bulb.material.color.setHex(on?0xfff2b0:0xd6c98f);u.glow.visible=on;u.glow.material.opacity=nfOf(m)*.9;
-    if(u.ups)u.ups.forEach(o=>o.material.color.setHex(on?0xfff2b0:0x6b6b55));if(u.halo){u.halo.visible=on;u.halo.material.opacity=nfOf(m)*.6;}});
+  const night=nightF>.05,SL=sne().lamp,isL=m=>{const b=m.userData.b;return !!b&&(b.t==='lamp'||b.t==='lampF');},lk=m=>isL(m)?(SL==='on'?true:SL==='off'?false:night):night,nfOf=m=>((isL(m)&&SL==='on')?Math.max(nightF,.55):nightF)*(isL(m)?lampBr():1),lit=m=>lk(m)&&m.userData.b&&m.userData.b.eo;
+  lamps.forEach(m=>{const u=m.userData,on=lit(m);u.bulb.material.color.setHex(on?0xfff2b0:0xd6c98f);u.glow.visible=on;u.glow.material.opacity=Math.min(1,nfOf(m)*.9);
+    if(u.ups)u.ups.forEach(o=>o.material.color.setHex(on?0xfff2b0:0x6b6b55));if(u.halo){u.halo.visible=on;u.halo.material.opacity=Math.min(1,nfOf(m)*.6);}});
   lamps.splice(0,lamps.length,...lamps.filter(lit));lamps.sort((a,b)=>Math.hypot(a.position.x-target.x,a.position.z-target.z)-Math.hypot(b.position.x-target.x,b.position.z-target.z));
   lampLights.forEach((L,i)=>{const m=lamps[i];if(m){const r=m.rotation.y;const lo=m.userData.lo===undefined?.8:m.userData.lo;L.position.set(m.position.x+Math.cos(r)*lo,m.userData.ly||3.4,m.position.z-Math.sin(r)*lo);L.intensity=nfOf(m)*(m.userData.li||1.4);}else L.intensity=0;});
 }
@@ -9139,7 +9157,24 @@ function fishClick(){const h=pickGround(true);if(!h.length)return;const p=h[0].p
   if(lk.area<20){toast('Ce lac est trop petit pour des poissons');return;}
   const cap=Math.floor(lk.area/20);if(lk.slots+lk.dead+sp.slots>cap){toast('🐟 Lac trop peuplé (capacité '+cap+' places, poissons morts compris). Agrandissez-le !');return;}
   if(S.money<sp.cost){toast('Fonds insuffisants');return;}
-  if(sp.cost>=5000&&!confirm('Acheter 1 × '+sp.n+' pour '+sp.cost.toLocaleString('fr-FR')+' € ?'))return;
+  if(sp.cost>=5000&&!S.noFishAsk){fishAsk(sp,()=>fishBuy(lk,sp,p));return;}
+  fishBuy(lk,sp,p);}
+function fishAsk(sp,ok){
+  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:200;background:rgba(60,40,10,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+  o.innerHTML='<div style="width:min(360px,100%);background:linear-gradient(#fffdf3,#fdf0cf);border:3px solid #ecd9ad;border-radius:24px;box-shadow:0 8px 0 rgba(173,138,70,.3),0 18px 36px rgba(80,55,20,.35);padding:18px 18px 16px;color:var(--tx);animation:pop .22s ease-out;text-align:center">'
+   +'<div style="font-size:42px;line-height:1">'+sp.i+'</div>'
+   +'<div style="font-weight:900;font-size:18px;margin:6px 0 4px">Confirmer l’achat</div>'
+   +'<div style="font-weight:700;font-size:14px;margin-bottom:12px">Acheter 1 × '+sp.n+' pour <b style="color:#3a9a34">'+sp.cost.toLocaleString('fr-FR')+' €</b> ?</div>'
+   +'<label style="display:flex;align-items:center;gap:10px;justify-content:center;background:#fffdf5;border:2px solid #ecd9ad;border-radius:14px;padding:8px 10px;margin-bottom:14px;cursor:pointer;font-weight:800;font-size:13px;text-align:left"><input type="checkbox" id="fqk" style="width:22px;height:22px;accent-color:#58b947;flex:none;cursor:pointer"><span>Coche pour ne plus me le demander</span></label>'
+   +'<div style="display:flex;gap:8px"><button class="btn s" id="fqn" style="flex:1">Annuler</button><button class="btn" id="fqy" style="flex:1">Acheter</button></div></div>';
+  document.body.appendChild(o);
+  const close=()=>{o.remove();document.removeEventListener('keydown',kd,true);};
+  const kd=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};document.addEventListener('keydown',kd,true);
+  o.addEventListener('mousedown',e=>e.stopPropagation());o.addEventListener('click',e=>{if(e.target===o)close();});
+  o.querySelector('#fqn').onclick=close;
+  o.querySelector('#fqy').onclick=()=>{if(o.querySelector('#fqk').checked){S.noFishAsk=true;save();}close();ok();};}
+function fishBuy(lk,sp,p){
+  if(S.money<sp.cost){toast('Fonds insuffisants');return;}
   S.money-=sp.cost;S.fish.push({id:S.fn=(S.fn||0)+1,s:fishMode,x:p.x,z:p.z,d:0});fishSync();analyzeLakes();play(900,.1);toast(sp.i+' '+sp.n+' mis à l’eau !'+(lk.pumpOk?'':' ⚠️ Pas de pompe : l’eau va verdir et les poissons peuvent mourir.'));
   refreshHUD();save();if(S.money<sp.cost||sp.cost>=5000)cancelPlacement();}
 function removeFish(f,by){const i=S.fish.indexOf(f);if(i<0)return;S.fish.splice(i,1);const g=fishMeshes.get(f.id);if(g){scene.remove(g);fishMeshes.delete(f.id);}
