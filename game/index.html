@@ -2847,7 +2847,7 @@ function make(t,bb){
     g.userData.bulb=bulb;g.userData.glow=glow;g.userData.halo=halo;g.userData.ups=ups;g.userData.lo=1.9;g.userData.ly=1.6;g.userData.li=2.4;
     g.userData.anim=t=>{const on=glow.visible;fl.visible=on;if(on){const k=1+.12*Math.sin(t*11)+.08*Math.sin(t*17.3);fl.scale.set(1/k,k,1/k);fl.rotation.y=t*3;bulb.scale.setScalar(.95+.08*Math.sin(t*13));}else bulb.scale.setScalar(1);};
     break;}
-  default:return makeBase(t);
+  default:return makeBase(t,bb);
   }
   return g;
 }
@@ -4962,7 +4962,7 @@ function startTabLink(src){cancelPlacement();linkMode={k:'l',src:src,mode:'tab'}
     const ring=new THREE.Mesh(new THREE.RingGeometry(r-.35,r,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xfacc15,transparent:true,opacity:.85,depthTest:false,side:THREE.DoubleSide}));ring.position.set(b.x,.4,b.z);ring.renderOrder=5;ringG.add(ring);});
   $('bar').style.display='flex';$('brot').style.display='none';$('bfin').style.display='none';
   $('bt').textContent='🔗 Lier la table à un établissement';$('bc').textContent='Cliquez sur un restaurant, une pizzeria, une crêperie ou le bar (anneau jaune) • Échap = annuler';}
-function makeBase(t){
+function makeBase(t,bb){
   const g=new THREE.Group();
   switch(t){
   case 'road':g.add(plane(8,16,0x475569,0,.04,0),plane(.25,16,0xffffff,0,.05,0));break;
@@ -7930,7 +7930,7 @@ function carArrived(c){
   else if(c.state==='enter'&&c.chg){chgPark(c);}
   else if(c.state==='enter'){const s=c.park;c.m.position.set(s.x,0,s.z);c.h=c.ph!==undefined?c.ph:-Math.PI/2;c.m.rotation.y=c.h;c.state='parked';if(c.occ)c.occ.visible=false;
     if(S.buildings.includes(c.acc)){c.acc.st='occ';c.acc.left=c.nights;c.acc.fam=c.fam||newFam();syncPeople();}else startLeave(c);}
-  else{scene.remove(c.m);cars.splice(cars.indexOf(c),1);}
+  else{scene.remove(c.m);const _ci=cars.indexOf(c);if(_ci>=0)cars.splice(_ci,1);}
 }
 function carsTick(sdt){
   for(let k=cars.length-1;k>=0;k--){const c=cars[k];if(!c||c.state==='parked')continue;const p=c.m.position;
@@ -10572,6 +10572,9 @@ function noelTick(t,dt){
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.1);perfGov(dt);
+  for(let _i=cars.length-1;_i>=0;_i--)if(!cars[_i]||!cars[_i].m)cars.splice(_i,1);
+  for(let _i=people.length-1;_i>=0;_i--)if(!people[_i]||!people[_i].m)people.splice(_i,1);
+  for(let _i=workers.length-1;_i>=0;_i--)if(!workers[_i]||!workers[_i].m)workers.splice(_i,1);
   panKeys(dt);worldTick(dt);INS.tick(dt);extraTick(dt);pFxTick(dt);terrainTick(dt);if(spectate)cineTick(dt);
   if(S.speed>0){
     S.time+=dt*S.speed/4*(fxOn('time')?10:1);
